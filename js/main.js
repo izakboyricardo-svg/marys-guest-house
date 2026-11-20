@@ -502,113 +502,76 @@ document.querySelectorAll("[data-contact-form]").forEach((form) => {
   });
 });
 
-const testimonialsStorageKey = "marysGuestHouseTestimonials";
-const testimonialSubmissionTimesKey = "marysGuestHouseTestimonialSubmissionTimes";
-const demoTestimonials = [
-  {
-    id: "demo-afi",
-    firstName: "Afi",
-    rating: 5,
-    comment: "Un accueil chaleureux, une chambre confortable et un séjour très reposant. Je reviendrai avec plaisir.",
-    commentEn: "A warm welcome, a comfortable room and a very restful stay. I would be delighted to return.",
-  },
-  {
-    id: "demo-kélia",
-    firstName: "Kélia",
-    rating: 5,
-    comment: "Une belle adresse à Lomé. L’équipe est attentionnée et le restaurant propose de très bons plats.",
-    commentEn: "A lovely place in Lomé. The team is attentive and the restaurant serves very good food.",
-  },
-  {
-    id: "demo-salim",
-    firstName: "Salim",
-    rating: 5,
-    comment: "Un cadre accueillant et un service soigné. J’ai beaucoup apprécié le confort de la chambre.",
-    commentEn: "A welcoming setting and attentive service. I really appreciated the comfort of the room.",
-  },
-];
-
-const readTestimonials = () => {
-  if (window.MGH_DATA?.getTestimonials) {
-    try {
-      const testimonials = window.MGH_DATA.getTestimonials();
-      if (!Array.isArray(testimonials)) throw new TypeError("The testimonial data source must return an array.");
-      return testimonials;
-    } catch (error) {
-      console.error("Could not read testimonials from the configured data source.", error);
-      return [];
-    }
-  }
-  try {
-    const savedTestimonials = localStorage.getItem(testimonialsStorageKey);
-    const testimonials = savedTestimonials ? JSON.parse(savedTestimonials) : [];
-    return Array.isArray(testimonials) ? testimonials : [];
-  } catch {
-    return [];
-  }
-};
-
-const saveTestimonials = (testimonials) => {
-  try {
-    localStorage.setItem(testimonialsStorageKey, JSON.stringify(testimonials));
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-const formatStayDate = (date) => {
-  if (!date) {
-    return "";
-  }
-
-  const parsedDate = new Date(`${date}T00:00:00`);
-  return Number.isNaN(parsedDate.getTime())
-    ? ""
-    : new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(parsedDate);
-};
-
 const publicTestimonialsList = document.querySelector("[data-testimonials-list]");
 
 if (publicTestimonialsList) {
-  const isEnglish = document.documentElement.lang === "en";
-  const publishedTestimonials = readTestimonials().filter(
-    (testimonial) => testimonial.moderationStatus === "published" || testimonial.published === true,
-  );
+  const isEnglish = document.documentElement.lang.toLowerCase().startsWith("en");
+  const renderPublicTestimonials = (testimonials) => {
+    publicTestimonialsList.replaceChildren();
 
-  [...demoTestimonials, ...publishedTestimonials].forEach((testimonial) => {
-    const card = document.createElement("article");
-    card.className = "testimonial-card";
+    if (testimonials.length === 0) {
+      publicTestimonialsList.textContent = isEnglish
+        ? "No approved testimonials yet."
+        : "Aucun témoignage publié pour le moment.";
+      return;
+    }
 
-    const rating = document.createElement("p");
-    const ratingValue = Math.min(5, Math.max(1, Number(testimonial.rating) || 1));
-    rating.className = "testimonial-card__rating";
-    rating.setAttribute("role", "img");
-    rating.setAttribute(
-      "aria-label",
-      isEnglish ? `Rating: ${ratingValue} out of 5` : `Note : ${ratingValue} sur 5`,
-    );
-    rating.textContent = `${"★".repeat(ratingValue)}${"☆".repeat(5 - ratingValue)}`;
+    testimonials.forEach((testimonial) => {
+      const card = document.createElement("article");
+      card.className = "testimonial-card";
 
-    const quote = document.createElement("blockquote");
-    quote.textContent = isEnglish && testimonial.commentEn
-      ? testimonial.commentEn
-      : testimonial.comment || "";
+      const rating = document.createElement("p");
+      const ratingValue = Math.min(5, Math.max(1, Number(testimonial.rating) || 1));
+      rating.className = "testimonial-card__rating";
+      rating.setAttribute("role", "img");
+      rating.setAttribute(
+        "aria-label",
+        isEnglish ? `Rating: ${ratingValue} out of 5` : `Note : ${ratingValue} sur 5`,
+      );
+      rating.textContent = `${"★".repeat(ratingValue)}${"☆".repeat(5 - ratingValue)}`;
 
-    const author = document.createElement("p");
-    author.className = "testimonial-card__author";
-    author.textContent = testimonial.firstName || (isEnglish ? "Guest" : "Client");
+      const quote = document.createElement("blockquote");
+      quote.textContent = testimonial.message || "";
 
-    card.append(rating, quote, author);
+      const author = document.createElement("p");
+      author.className = "testimonial-card__author";
+      author.textContent = testimonial.author || (isEnglish ? "Guest" : "Client");
 
-    publicTestimonialsList.append(card);
-  });
+      card.append(rating, quote, author);
+
+      if (testimonial.created_at) {
+        const date = document.createElement("p");
+        date.className = "testimonial-card__date";
+        const createdAt = new Date(testimonial.created_at);
+        date.textContent = Number.isNaN(createdAt.getTime())
+          ? ""
+          : new Intl.DateTimeFormat(isEnglish ? "en-GB" : "fr-FR", {
+              dateStyle: "long",
+            }).format(createdAt);
+        card.append(date);
+      }
+
+      publicTestimonialsList.append(card);
+    });
+  };
+
+  publicTestimonialsList.textContent = isEnglish
+    ? "Loading testimonials…"
+    : "Chargement des témoignages…";
+  window.MGH_DATA.getPublicTestimonials()
+    .then(renderPublicTestimonials)
+    .catch((error) => {
+      console.error("Could not load approved testimonials.", error);
+      publicTestimonialsList.textContent = isEnglish
+        ? "Testimonials could not be loaded right now."
+        : "Les témoignages ne peuvent pas être chargés pour le moment.";
+    });
 
   const openButton = document.querySelector("[data-open-testimonial]");
   const panel = document.querySelector("[data-testimonial-panel]");
   const form = document.querySelector("[data-public-testimonial-form]");
   const status = document.querySelector("[data-testimonial-submit-status]");
-  const firstNameField = form.elements.namedItem("firstName");
+  const authorField = form.elements.namedItem("author");
   const commentField = form.elements.namedItem("comment");
 
   form.addEventListener("invalid", (event) => {
@@ -626,9 +589,9 @@ if (publicTestimonialsList) {
   }, true);
 
   form.addEventListener("input", (event) => {
-    if (event.target === firstNameField) {
-      firstNameField.setCustomValidity(
-        firstNameField.value.trim() ? "" : isEnglish ? "Please enter your first name." : "Indiquez votre prénom.",
+    if (event.target === authorField) {
+      authorField.setCustomValidity(
+        authorField.value.trim() ? "" : isEnglish ? "Please enter your name." : "Indiquez votre nom.",
       );
     }
     if (event.target === commentField) {
@@ -652,7 +615,7 @@ if (publicTestimonialsList) {
     setDisclosure(panel, isOpening);
     openButton.setAttribute("aria-expanded", String(isOpening));
     if (isOpening) {
-      form.elements.firstName.focus();
+      authorField.focus();
     }
   });
 
@@ -664,10 +627,10 @@ if (publicTestimonialsList) {
     }
 
     const values = new FormData(form);
-    const firstName = values.get("firstName").toString().trim();
+    const author = values.get("author").toString().trim();
     const comment = values.get("comment").toString().trim();
-    firstNameField.setCustomValidity(
-      firstName ? "" : isEnglish ? "Please enter your first name." : "Indiquez votre prénom.",
+    authorField.setCustomValidity(
+      author ? "" : isEnglish ? "Please enter your name." : "Indiquez votre nom.",
     );
     commentField.setCustomValidity(
       comment.length >= 15
@@ -685,53 +648,23 @@ if (publicTestimonialsList) {
       return;
     }
 
-    if (!firstName || comment.length < 15) {
+    if (!author || comment.length < 15) {
       status.textContent = isEnglish
-        ? "Please enter a first name and a comment of at least 15 characters."
-        : "Indiquez un prénom et un commentaire d’au moins 15 caractères.";
-      return;
-    }
-
-    let submissionTimes = [];
-    try {
-      submissionTimes = JSON.parse(localStorage.getItem(testimonialSubmissionTimesKey) || "[]");
-      if (!Array.isArray(submissionTimes)) {
-        submissionTimes = [];
-      }
-    } catch {
-      submissionTimes = [];
-    }
-
-    const now = Date.now();
-    const recentSubmissions = submissionTimes.filter((time) => now - time < 60 * 60 * 1000);
-    if (recentSubmissions.length >= 2 || (recentSubmissions.length > 0 && now - recentSubmissions.at(-1) < 30_000)) {
-      status.dataset.state = "error";
-      status.textContent = isEnglish
-        ? "Please wait before submitting another testimonial."
-        : "Merci de patienter avant d’envoyer un autre témoignage.";
-      showToast(status.textContent);
+        ? "Please enter a name and a comment of at least 15 characters."
+        : "Indiquez un nom et un commentaire d’au moins 15 caractères.";
       return;
     }
 
     setLoading(form, true, isEnglish ? "Sending…" : "Envoi…");
     const testimonial = {
-      id: crypto.randomUUID(),
-      firstName,
+      author,
       rating: Number(values.get("rating")),
-      comment,
-      moderationStatus: "pending",
-      submittedAt: new Date().toISOString(),
+      message: comment,
     };
 
     let submission;
     try {
-      submission = window.MGH_DATA?.submitTestimonial
-        ? await window.MGH_DATA.submitTestimonial(testimonial)
-        : (() => {
-            const testimonials = readTestimonials();
-            testimonials.push(testimonial);
-            return { success: saveTestimonials(testimonials) };
-          })();
+      submission = await window.MGH_DATA.submitTestimonial(testimonial);
     } catch (error) {
       console.error("Could not submit the testimonial.", error);
     }
@@ -739,20 +672,12 @@ if (publicTestimonialsList) {
       setLoading(form, false);
       status.dataset.state = "error";
       status.textContent = isEnglish
-        ? "Saving failed in this browser. Please try again later."
-        : "L’enregistrement a échoué dans ce navigateur. Réessayez plus tard.";
+        ? "Submission failed. Please try again later."
+        : "L’envoi a échoué. Réessayez plus tard.";
       showToast(status.textContent);
       return;
     }
 
-    try {
-      localStorage.setItem(testimonialSubmissionTimesKey, JSON.stringify([...recentSubmissions, now]));
-    } catch {
-      status.dataset.state = "error";
-      status.textContent = isEnglish
-        ? "Your testimonial was saved, but the submission limit could not be updated."
-        : "Le témoignage a été enregistré, mais la limite d’envoi n’a pas pu être mise à jour.";
-    }
     setLoading(form, false);
     form.reset();
     setDisclosure(panel, false);
@@ -763,103 +688,6 @@ if (publicTestimonialsList) {
       : "Merci. Votre témoignage est enregistré et attend sa validation.";
     showToast(status.textContent);
   });
-}
-
-const testimonialsAdmin = document.querySelector("[data-testimonials-admin]");
-
-if (testimonialsAdmin) {
-  const list = testimonialsAdmin.querySelector("[data-admin-testimonials-list]");
-  const status = testimonialsAdmin.querySelector("[data-admin-status]");
-
-  const announce = (message) => {
-    status.textContent = message;
-    showToast(message);
-  };
-
-  const renderAdminTestimonials = () => {
-    const testimonials = readTestimonials();
-    list.replaceChildren();
-    testimonialsAdmin.querySelector("[data-admin-empty]").hidden = testimonials.length > 0;
-
-    testimonials.forEach((testimonial) => {
-      const item = document.createElement("li");
-      item.className = "testimonial-admin-card";
-
-      const details = document.createElement("div");
-      details.className = "testimonial-admin-card__details";
-      const title = document.createElement("h3");
-      title.textContent = testimonial.firstName || "Sans prénom";
-      const comment = document.createElement("p");
-      comment.textContent = testimonial.comment || "";
-      const meta = document.createElement("p");
-      const ratingValue = Math.min(5, Math.max(1, Number(testimonial.rating) || 1));
-      const moderationStatus = testimonial.moderationStatus || (testimonial.published ? "published" : "pending");
-      const statusLabel = moderationStatus === "published" ? "Publié" : moderationStatus === "hidden" ? "Masqué" : "En attente de validation";
-      meta.textContent = `${ratingValue}/5 · ${statusLabel}`;
-      details.append(title, comment, meta);
-
-      const actions = document.createElement("div");
-      actions.className = "testimonial-admin-card__actions";
-      [
-        { action: "toggle", label: moderationStatus === "published" ? "Masquer" : "Valider et publier" },
-        { action: "delete", label: "Supprimer" },
-      ].forEach(({ action, label }) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.dataset.testimonialAction = action;
-        button.dataset.testimonialId = testimonial.id;
-        button.textContent = label;
-        if (action === "delete") {
-          button.className = "button--danger";
-        }
-        actions.append(button);
-      });
-
-      item.append(details, actions);
-      list.append(item);
-    });
-  };
-
-  list.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-testimonial-action]");
-    if (!button) {
-      return;
-    }
-
-    const testimonials = readTestimonials();
-    const testimonial = testimonials.find((item) => item.id === button.dataset.testimonialId);
-    if (!testimonial) {
-      return;
-    }
-
-    if (button.dataset.testimonialAction === "delete") {
-      if (!window.confirm(`Supprimer le témoignage de ${testimonial.firstName || "ce client"} ?`)) {
-        return;
-      }
-
-      const updatedTestimonials = testimonials.filter((item) => item.id !== testimonial.id);
-      if (!saveTestimonials(updatedTestimonials)) {
-        announce("Impossible de supprimer ce témoignage dans ce navigateur.");
-        return;
-      }
-      announce("Témoignage supprimé.");
-      renderAdminTestimonials();
-      return;
-    }
-
-    testimonial.moderationStatus = testimonial.moderationStatus === "published" || testimonial.published
-      ? "hidden"
-      : "published";
-    delete testimonial.published;
-    if (!saveTestimonials(testimonials)) {
-      announce("Impossible de modifier la publication dans ce navigateur.");
-      return;
-    }
-    announce(testimonial.moderationStatus === "published" ? "Témoignage validé et publié sur l’accueil." : "Témoignage masqué.");
-    renderAdminTestimonials();
-  });
-
-  renderAdminTestimonials();
 }
 
 const interactiveElements = document.querySelectorAll(

@@ -4,8 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Administration des témoignages | Mary’s Guest House</title>
+  <title>Administration | Mary’s Guest House</title>
   <link rel="stylesheet" href="css/styles.css">
+  <script src="js/config.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="js/supabase.js" defer></script>
+  <script src="js/data.js" defer></script>
+  <script src="js/admin.js" defer></script>
 </head>
 <body>
   <header class="admin-header">
@@ -14,48 +19,97 @@
     <a href="en/admin.html" lang="en">English</a>
   </header>
 
-  <main class="admin-page" data-testimonials-admin>
+  <main class="admin-page" data-admin-root>
     <section class="admin-intro" aria-labelledby="admin-heading">
       <p class="eyebrow">ESPACE DE GESTION</p>
-      <h1 id="admin-heading">Témoignages</h1>
-      <p>Consultez les avis envoyés par les clients et décidez de leur publication.</p>
+      <h1 id="admin-heading">Administration</h1>
+      <p>Réservations et témoignages</p>
     </section>
 
-    <aside class="admin-notice" role="note">
-      Les données sont enregistrées dans le stockage local de ce navigateur. Elles ne sont ni protégées par un compte administrateur ni synchronisées avec les visiteurs ou d’autres appareils.
-    </aside>
-
-    <section class="admin-login-preview" aria-labelledby="admin-login-heading">
-      <h2 id="admin-login-heading">Connexion administrateur (aperçu)</h2>
-      <p>Cette interface visuelle n’authentifie personne. La connexion devra être ajoutée avec Supabase Auth.</p>
-      <form>
-        <label for="admin-email-preview">E-mail</label>
-        <input id="admin-email-preview" type="email" autocomplete="username" disabled>
-        <label for="admin-password-preview">Mot de passe</label>
-        <input id="admin-password-preview" type="password" autocomplete="current-password" disabled>
-        <button type="button" disabled>Connexion non activée</button>
+    <section class="admin-login-preview" data-admin-login-section aria-labelledby="admin-login-heading">
+      <h2 id="admin-login-heading">Connexion administrateur</h2>
+      <form data-admin-login>
+        <label for="admin-email">E-mail</label>
+        <input id="admin-email" name="email" type="email" autocomplete="username" required>
+        <label for="admin-password">Mot de passe</label>
+        <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit">Se connecter</button>
       </form>
+      <p class="admin-status" data-admin-login-status role="status" aria-live="polite"></p>
     </section>
 
-    <section class="admin-list-section" aria-labelledby="list-heading">
-      <div class="admin-list-heading">
-        <h2 id="list-heading">Témoignages enregistrés</h2>
-        <p>Les avis en attente sont masqués jusqu’à leur validation. Les avis positifs comme négatifs peuvent être publiés.</p>
+    <section data-admin-dashboard hidden>
+      <div class="admin-toolbar">
+        <p data-admin-identity></p>
+        <button type="button" class="admin-secondary-button" data-admin-signout>Se déconnecter</button>
       </div>
-      <p class="admin-empty" data-admin-empty>Aucun témoignage enregistré.</p>
-      <ul class="testimonial-admin-list" data-admin-testimonials-list></ul>
+
+      <p class="admin-status" data-admin-status role="status" aria-live="polite"></p>
+
+      <section class="admin-stats" aria-label="Statistiques">
+        <article><h2>Total réservations</h2><p data-stat-total>0</p></article>
+        <article><h2>En attente</h2><p data-stat-pending>0</p></article>
+        <article><h2>Confirmées</h2><p data-stat-confirmed>0</p></article>
+        <article><h2>Refusées</h2><p data-stat-rejected>0</p></article>
+        <article><h2>Annulées</h2><p data-stat-cancelled>0</p></article>
+        <article><h2>Témoignages en attente</h2><p data-stat-testimonials>0</p></article>
+      </section>
+
+      <nav class="admin-tabs" aria-label="Sections d’administration">
+        <button type="button" data-admin-view="reservations" aria-pressed="true">Réservations</button>
+        <button type="button" data-admin-view="testimonials" aria-pressed="false">Témoignages</button>
+        <button type="button" class="admin-secondary-button" data-admin-refresh>Actualiser</button>
+      </nav>
+
+      <section class="admin-content" data-admin-reservations aria-labelledby="reservations-heading">
+        <div class="admin-section-heading">
+          <div><p class="eyebrow">SÉJOURS</p><h2 id="reservations-heading">Réservations</h2></div>
+          <div class="admin-filters">
+            <label>Rechercher<input type="search" data-reservation-search placeholder="Nom, référence, e-mail, téléphone"></label>
+            <label>Statut<select data-reservation-status-filter><option value="">Tous</option><option value="pending">En attente</option><option value="confirmed">Confirmée</option><option value="rejected">Refusée</option><option value="cancelled">Annulée</option></select></label>
+            <label>Du<input type="date" data-reservation-from></label>
+            <label>Au<input type="date" data-reservation-to></label>
+          </div>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead><tr><th>Référence</th><th>Client</th><th>Chambre</th><th>Dates</th><th>Voyageurs</th><th>Total</th><th>Statut</th><th>Actions</th></tr></thead>
+            <tbody data-reservation-rows></tbody>
+          </table>
+        </div>
+        <p class="admin-empty" data-reservation-empty hidden>Aucune réservation ne correspond à ces critères.</p>
+      </section>
+
+      <section class="admin-content" data-admin-testimonials hidden aria-labelledby="testimonials-heading">
+        <div class="admin-section-heading">
+          <div><p class="eyebrow">AVIS CLIENTS</p><h2 id="testimonials-heading">Témoignages</h2></div>
+          <label>Statut<select data-testimonial-status-filter><option value="">Tous</option><option value="pending">En attente</option><option value="approved">Approuvé</option><option value="rejected">Refusé</option></select></label>
+        </div>
+        <form class="admin-editor" data-testimonial-editor>
+          <h3 data-testimonial-editor-title>Nouveau témoignage</h3>
+          <input type="hidden" name="id">
+          <label for="testimonial-author">Nom</label>
+          <input id="testimonial-author" name="author" type="text" maxlength="100" required>
+          <label for="testimonial-rating">Note</label>
+          <select id="testimonial-rating" name="rating" required><option value="5">5/5</option><option value="4">4/5</option><option value="3">3/5</option><option value="2">2/5</option><option value="1">1/5</option></select>
+          <label for="testimonial-message">Témoignage</label>
+          <textarea id="testimonial-message" name="message" rows="4" maxlength="1000" required></textarea>
+          <div class="testimonial-form__actions">
+            <button type="submit">Enregistrer</button>
+            <button type="button" class="admin-secondary-button" data-testimonial-cancel-edit hidden>Annuler la modification</button>
+          </div>
+        </form>
+        <ul class="testimonial-admin-list" data-admin-testimonial-list></ul>
+        <p class="admin-empty" data-testimonial-empty hidden>Aucun témoignage ne correspond à ce statut.</p>
+      </section>
     </section>
-    <p class="admin-status" data-admin-status role="status" aria-live="polite"></p>
+
+    <dialog class="admin-detail-dialog" data-reservation-dialog aria-labelledby="reservation-detail-title">
+      <form method="dialog"><button type="submit" class="admin-dialog-close" aria-label="Fermer">×</button></form>
+      <h2 id="reservation-detail-title">Détail de la réservation</h2>
+      <dl data-reservation-detail></dl>
+    </dialog>
   </main>
-
-  <a class="whatsapp-float" href="https://wa.me/22893541512" aria-label="Contacter Mary’s Guest House sur WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.3 4.7L7 20.4a9.9 9.9 0 1 0 5-18.4zm0 18.1a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-2.5.7.7-2.4-.2-.3a8.1 8.1 0 1 1 6.5 3.4zm4.5-6.1c-.2-.1-1.4-.7-1.6-.8s-.4-.1-.5.1-.6.7-.7.8-.3.2-.5.1a6.6 6.6 0 0 1-1.9-1.2 7.3 7.3 0 0 1-1.3-1.6c-.1-.2 0-.3.1-.4l.4-.5.2-.4v-.4c0-.1-.5-1.2-.7-1.6-.2-.4-.4-.3-.5-.3h-.5c-.2 0-.4.1-.6.3s-.8.8-.8 1.9.8 2.2.9 2.3a9.5 9.5 0 0 0 3.7 3.3c.5.2.8.3 1.1.4.5.2.9.1 1.2.1.4-.1 1.4-.6 1.6-1.1s.2-1 .1-1.1-.2-.2-.4-.3z"/></svg><span>WhatsApp</span></a>
-
-  <footer>
-    <p>Mary’s Guest House</p>
-    <p><a href="index.html">Retour à l’accueil</a></p>
-    <p>&copy; 2026 Mary’s Guest House</p>
-  </footer>
-  <script src="js/data.js" defer></script>
-  <script src="js/main.js" defer></script>
+  <footer><p>Mary’s Guest House · <a href="index.html">Retour à l’accueil</a> · © 2026</p></footer>
 </body>
 </html>

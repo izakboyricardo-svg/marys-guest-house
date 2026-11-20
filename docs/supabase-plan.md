@@ -1,17 +1,20 @@
 # Supabase booking setup
 
-The automatic booking flow uses the existing `rooms`, `reservations`,
-`settings`, and `testimonials` tables. Apply
-[`../supabase/automatic-booking.sql`](../supabase/automatic-booking.sql) once
-in the Supabase SQL Editor using an authorized project administrator account.
-The migration does not require a service-role key in the website.
+The booking flow uses the existing `rooms`, `reservations`, `settings`, and
+`testimonials` tables. The initial database setup is documented in
+[`../supabase/automatic-booking.sql`](../supabase/automatic-booking.sql); do not
+re-run it to enable the administrative dashboard. Review and apply the separate
+[`../supabase/admin-dashboard-and-testimonials.sql`](../supabase/admin-dashboard-and-testimonials.sql)
+only after checking its preconditions against the live schema. Neither flow
+requires a service-role key in the website.
 
 ## What the migration changes
 
 - Sets the maximum capacity of the existing rooms to two guests and makes the
   capacity required for future room records.
-- Changes `set_reservation_defaults()` so inserted reservations are validated,
-  priced from `rooms.price_xof`, and confirmed automatically.
+- The initial setup's `set_reservation_defaults()` validates and prices new
+  reservations from `rooms.price_xof`; the admin dashboard migration changes
+  new reservations to `pending` while preserving those checks.
 - Adds `get_room_availability()` for a public, date-based availability result
   without exposing guest information.
 - Adds `get_occupied_room_periods()` in the separate
@@ -33,6 +36,23 @@ The migration does not require a service-role key in the website.
   `5a2a8c93-4305-48d6-a91f-1fac189bfbef` in the protected
   `mgh_booking_admins` table. The user must already exist in Supabase Auth.
 
+## Administrative dashboard migration
+
+- Creates pending reservations through `create_pending_reservation()` and
+  revokes public execution of `create_confirmed_reservation()`.
+- Adds an administrator-only status transition RPC. It rechecks the room and
+  dates before confirming, and allows rejection or cancellation to release
+  dates. The existing GiST exclusion constraint is not recreated.
+- Keeps administrative reservation reads behind the existing RLS owner policy.
+- Adds a public testimonial submission RPC that always stores `pending`, and
+  grants anonymous reads only for approved testimonials and their public fields.
+- Uses the existing `is_mgh_booking_admin()` authorization table. The migration
+  does not add an administrator. Verify the owner's Auth UUID first; older
+  project notes contain inconsistent UUIDs.
+- Before execution, inspect any existing reservation status CHECK constraint.
+  If it conflicts with `rejected`, resolve that exact constraint deliberately;
+  do not drop policies or constraints generically.
+
 ## Booking and cancellation rules
 
 - Check-out is exclusive: another stay can begin on the same date.
@@ -41,13 +61,14 @@ The migration does not require a service-role key in the website.
 - Dates before the database's current date, inactive rooms and groups over
   two guests are rejected by the database.
 - The database room price is authoritative. The browser only displays an
-  estimate; the confirmed total is recalculated from `price_xof` and the
-  number of nights in PostgreSQL.
+  estimate; the total is recalculated from `price_xof` and the number of nights
+  in PostgreSQL. With the dashboard migration, the public request is pending
+  until an administrator confirms it.
 - Payment is collected at the property. No payment credentials or service-role
   keys are used in the browser.
-- To cancel a reservation, the owner must set its `status` to `cancelled`
-  through an authenticated owner session. The reservation website does not
-  expose a public cancellation operation.
+- With the dashboard migration, the owner cancels a pending or confirmed
+  reservation through the authenticated dashboard. The public website has no
+  cancellation operation.
 
 ## Verification after applying the migration
 
@@ -60,8 +81,10 @@ The migration does not require a service-role key in the website.
    check-out-boundary date ranges.
 5. Call `get_occupied_room_periods()` anonymously and confirm the response
   contains only room IDs and dates, with no cancelled or past reservations.
-6. Submit two simultaneous overlapping requests for the same room: only one
-   should be confirmed. Retry after cancelling the first reservation.
+6. Submit overlapping public requests and verify both accepted database states
+  remain protected. Confirm one pending request while testing a concurrent
+  overlapping request; only a non-overlapping request may become confirmed.
+  Retry after rejecting or cancelling the blocking reservation.
 7. Confirm the returned price and total equal the room's XOF rate multiplied
    by the number of nights.
 8. Test both language pages and mobile/desktop layouts.

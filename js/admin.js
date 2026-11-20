@@ -1,0 +1,505 @@
+(() => {
+  "use strict";
+
+  const root = document.querySelector("[data-admin-root]");
+  if (!root || !window.MGH_SUPABASE || !window.MGH_DATA || !window.MGH_CONFIG) return;
+
+  const isEnglish = document.documentElement.lang.toLowerCase().startsWith("en");
+  const locale = isEnglish ? "en-GB" : "fr-FR";
+  const client = window.MGH_SUPABASE;
+  const labels = isEnglish
+    ? {
+        loading: "Loading dashboard…",
+        authRequired: "Sign in with the authorized administrator account.",
+        notAdmin: "This account is not authorized to access the dashboard.",
+        loginFailed: "Sign-in failed. Check your credentials and try again.",
+        loadFailed: "Dashboard data could not be loaded.",
+        saved: "Changes saved.",
+        actionFailed: "The action could not be completed.",
+        confirmApprove: "Confirm this booking? Its dates will become confirmed.",
+        confirmReject: "Reject this booking? Its dates will be released.",
+        confirmCancel: "Cancel this confirmed booking and release its dates?",
+        confirmDelete: "Delete this testimonial permanently?",
+        emptyName: "Name not provided",
+        empty: "—",
+        statuses: { pending: "Pending", confirmed: "Confirmed", rejected: "Rejected", cancelled: "Cancelled", approved: "Approved" },
+        accept: "Accept",
+        reject: "Reject",
+        cancel: "Cancel booking",
+        details: "Details",
+        edit: "Edit",
+        approve: "Approve",
+        hide: "Reject / hide",
+        reapprove: "Approve again",
+        remove: "Delete",
+        editTitle: "Edit testimonial",
+        newTitle: "New testimonial",
+        cancelEdit: "Cancel edit",
+        dateRange: "Dates",
+        adults: "adults",
+        children: "children",
+        email: "Email",
+        phone: "Phone",
+        country: "Country",
+        arrivalTime: "Arrival time",
+        notes: "Notes",
+        created: "Created",
+        guests: "Guests",
+        total: "Total",
+        status: "Status",
+        room: "Room",
+        reference: "Reference",
+        name: "Guest",
+        checkIn: "Check-in",
+        checkOut: "Check-out",
+        rating: "Rating",
+      }
+    : {
+        loading: "Chargement du tableau de bord…",
+        authRequired: "Connectez-vous avec le compte administrateur autorisé.",
+        notAdmin: "Ce compte n’est pas autorisé à accéder au tableau de bord.",
+        loginFailed: "Connexion impossible. Vérifiez vos identifiants et réessayez.",
+        loadFailed: "Les données du tableau de bord n’ont pas pu être chargées.",
+        saved: "Modifications enregistrées.",
+        actionFailed: "L’action n’a pas pu être effectuée.",
+        confirmApprove: "Confirmer cette réservation ? Les dates seront confirmées.",
+        confirmReject: "Refuser cette réservation ? Les dates seront libérées.",
+        confirmCancel: "Annuler cette réservation confirmée et libérer ses dates ?",
+        confirmDelete: "Supprimer définitivement ce témoignage ?",
+        emptyName: "Nom non renseigné",
+        empty: "—",
+        statuses: { pending: "En attente", confirmed: "Confirmée", rejected: "Refusée", cancelled: "Annulée", approved: "Approuvé" },
+        accept: "Accepter",
+        reject: "Refuser",
+        cancel: "Annuler",
+        details: "Détails",
+        edit: "Modifier",
+        approve: "Approuver",
+        hide: "Refuser / masquer",
+        reapprove: "Approuver à nouveau",
+        remove: "Supprimer",
+        editTitle: "Modifier le témoignage",
+        newTitle: "Nouveau témoignage",
+        cancelEdit: "Annuler la modification",
+        dateRange: "Dates",
+        adults: "adultes",
+        children: "enfants",
+        email: "E-mail",
+        phone: "Téléphone",
+        country: "Pays",
+        arrivalTime: "Heure d’arrivée",
+        notes: "Notes",
+        created: "Créée le",
+        guests: "Voyageurs",
+        total: "Montant",
+        status: "Statut",
+        room: "Chambre",
+        reference: "Référence",
+        name: "Client",
+        checkIn: "Arrivée",
+        checkOut: "Départ",
+        rating: "Note",
+      };
+
+  const loginSection = root.querySelector("[data-admin-login-section]");
+  const loginForm = root.querySelector("[data-admin-login]");
+  const loginStatus = root.querySelector("[data-admin-login-status]");
+  const dashboard = root.querySelector("[data-admin-dashboard]");
+  const statusMessage = root.querySelector("[data-admin-status]");
+  const reservationRows = root.querySelector("[data-reservation-rows]");
+  const reservationEmpty = root.querySelector("[data-reservation-empty]");
+  const testimonialList = root.querySelector("[data-admin-testimonial-list]");
+  const testimonialEmpty = root.querySelector("[data-testimonial-empty]");
+  const testimonialEditor = root.querySelector("[data-testimonial-editor]");
+  const reservationDialog = root.querySelector("[data-reservation-dialog]");
+  const reservationDetail = root.querySelector("[data-reservation-detail]");
+  let reservations = [];
+  let testimonials = [];
+  let adminUser = null;
+  let verifyingUserId = null;
+
+  const announce = (message, isError = false) => {
+    statusMessage.textContent = message;
+    statusMessage.dataset.state = isError ? "error" : "success";
+  };
+
+  const formatDate = (value) => {
+    if (!value) return labels.empty;
+    const date = new Date(`${value.slice(0, 10)}T00:00:00Z`);
+    return Number.isNaN(date.getTime())
+      ? labels.empty
+      : new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(date);
+  };
+
+  const formatMoney = (value) =>
+    `${new Intl.NumberFormat(locale).format(Number(value) || 0)} FCFA`;
+
+  const getRoomName = (roomId) => {
+    const room = window.MGH_CONFIG.rooms[roomId];
+    return room ? (isEnglish ? room.nameEn : room.nameFr) : roomId || labels.empty;
+  };
+
+  const addDetail = (term, value) => {
+    const row = document.createElement("div");
+    const dt = document.createElement("dt");
+    const dd = document.createElement("dd");
+    dt.textContent = term;
+    dd.textContent = value == null || value === "" ? labels.empty : String(value);
+    row.append(dt, dd);
+    reservationDetail.append(row);
+  };
+
+  const updateStatistics = () => {
+    const count = (status) => reservations.filter((item) => item.status === status).length;
+    root.querySelector("[data-stat-total]").textContent = String(reservations.length);
+    root.querySelector("[data-stat-pending]").textContent = String(count("pending"));
+    root.querySelector("[data-stat-confirmed]").textContent = String(count("confirmed"));
+    root.querySelector("[data-stat-rejected]").textContent = String(count("rejected"));
+    root.querySelector("[data-stat-cancelled]").textContent = String(count("cancelled"));
+    root.querySelector("[data-stat-testimonials]").textContent = String(
+      testimonials.filter((item) => item.status === "pending").length
+    );
+  };
+
+  const showReservationDetails = (reservation) => {
+    reservationDetail.replaceChildren();
+    [
+      [labels.reference, reservation.reference],
+      [labels.name, `${reservation.first_name || ""} ${reservation.last_name || ""}`.trim()],
+      [labels.email, reservation.email],
+      [labels.phone, reservation.phone],
+      [labels.room, getRoomName(reservation.room_id)],
+      [labels.checkIn, formatDate(reservation.check_in)],
+      [labels.checkOut, formatDate(reservation.check_out)],
+      [labels.adults, reservation.adults],
+      [labels.children, reservation.children],
+      [labels.total, formatMoney(reservation.total_xof)],
+      [labels.country, reservation.country],
+      [labels.arrivalTime, reservation.arrival_time],
+      [labels.notes, reservation.notes],
+      [labels.status, labels.statuses[reservation.status] || reservation.status],
+      [labels.created, formatDate(reservation.created_at)],
+    ].forEach(([term, value]) => addDetail(term, value));
+    reservationDialog.showModal();
+  };
+
+  const matchesReservationFilters = (reservation) => {
+    const search = root.querySelector("[data-reservation-search]").value.trim().toLocaleLowerCase(locale);
+    const status = root.querySelector("[data-reservation-status-filter]").value;
+    const from = root.querySelector("[data-reservation-from]").value;
+    const to = root.querySelector("[data-reservation-to]").value;
+    const haystack = [reservation.reference, reservation.first_name, reservation.last_name, reservation.email, reservation.phone]
+      .filter(Boolean)
+      .join(" ")
+      .toLocaleLowerCase(locale);
+    return (!search || haystack.includes(search))
+      && (!status || reservation.status === status)
+      && (!from || reservation.check_out > from)
+      && (!to || reservation.check_in <= to);
+  };
+
+  const renderReservations = () => {
+    const filtered = reservations.filter(matchesReservationFilters);
+    reservationRows.replaceChildren();
+    reservationEmpty.hidden = filtered.length > 0;
+
+    filtered.forEach((reservation) => {
+      const row = document.createElement("tr");
+      const cell = (value) => {
+        const element = document.createElement("td");
+        element.textContent = value == null || value === "" ? labels.empty : String(value);
+        return element;
+      };
+      row.append(
+        cell(reservation.reference),
+        cell(`${reservation.first_name || ""} ${reservation.last_name || ""}`.trim()),
+        cell(getRoomName(reservation.room_id)),
+        cell(`${formatDate(reservation.check_in)} – ${formatDate(reservation.check_out)}`),
+        cell(`${reservation.adults || 0} ${labels.adults}, ${reservation.children || 0} ${labels.children}`),
+        cell(formatMoney(reservation.total_xof))
+      );
+
+      const statusCell = document.createElement("td");
+      const badge = document.createElement("span");
+      badge.className = `admin-status-badge admin-status-badge--${reservation.status}`;
+      badge.textContent = labels.statuses[reservation.status] || reservation.status;
+      statusCell.append(badge);
+      row.append(statusCell);
+
+      const actions = document.createElement("td");
+      actions.className = "admin-row-actions";
+      const detailButton = document.createElement("button");
+      detailButton.type = "button";
+      detailButton.textContent = labels.details;
+      detailButton.addEventListener("click", () => showReservationDetails(reservation));
+      actions.append(detailButton);
+
+      if (reservation.status === "pending") {
+        [
+          ["confirmed", labels.accept, labels.confirmApprove],
+          ["rejected", labels.reject, labels.confirmReject],
+        ].forEach(([nextStatus, text, confirmation]) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = text;
+          button.addEventListener("click", async () => {
+            if (!window.confirm(confirmation)) return;
+            button.disabled = true;
+            try {
+              await window.MGH_DATA.setReservationStatus(reservation.reference, nextStatus);
+              await loadDashboard();
+              announce(labels.saved);
+            } catch (error) {
+              console.error("Could not change reservation status.", error);
+              announce(labels.actionFailed, true);
+            }
+          });
+          actions.append(button);
+        });
+      } else if (reservation.status === "confirmed") {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = labels.cancel;
+        button.addEventListener("click", async () => {
+          if (!window.confirm(labels.confirmCancel)) return;
+          button.disabled = true;
+          try {
+            await window.MGH_DATA.setReservationStatus(reservation.reference, "cancelled");
+            await loadDashboard();
+            announce(labels.saved);
+          } catch (error) {
+            console.error("Could not cancel reservation.", error);
+            announce(labels.actionFailed, true);
+          }
+        });
+        actions.append(button);
+      }
+      row.append(actions);
+      reservationRows.append(row);
+    });
+  };
+
+  const matchesTestimonialFilter = (testimonial) => {
+    const status = root.querySelector("[data-testimonial-status-filter]").value;
+    return !status || testimonial.status === status;
+  };
+
+  const resetTestimonialEditor = () => {
+    testimonialEditor.reset();
+    testimonialEditor.elements.id.value = "";
+    root.querySelector("[data-testimonial-editor-title]").textContent = labels.newTitle;
+    root.querySelector("[data-testimonial-cancel-edit]").hidden = true;
+  };
+
+  const renderTestimonials = () => {
+    const filtered = testimonials.filter(matchesTestimonialFilter);
+    testimonialList.replaceChildren();
+    testimonialEmpty.hidden = filtered.length > 0;
+
+    filtered.forEach((testimonial) => {
+      const item = document.createElement("li");
+      item.className = "testimonial-admin-card";
+      const details = document.createElement("div");
+      details.className = "testimonial-admin-card__details";
+      const title = document.createElement("h3");
+      title.textContent = testimonial.author;
+      const message = document.createElement("p");
+      message.textContent = testimonial.message;
+      const meta = document.createElement("p");
+      meta.textContent = `${testimonial.rating}/5 · ${labels.statuses[testimonial.status] || testimonial.status} · ${formatDate(testimonial.created_at)}`;
+      details.append(title, message, meta);
+
+      const actions = document.createElement("div");
+      actions.className = "testimonial-admin-card__actions";
+      const addAction = (text, callback, danger = false) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = text;
+        if (danger) button.className = "button--danger";
+        button.addEventListener("click", callback);
+        actions.append(button);
+      };
+
+      addAction(labels.edit, () => {
+        testimonialEditor.elements.id.value = testimonial.id;
+        testimonialEditor.elements.author.value = testimonial.author;
+        testimonialEditor.elements.rating.value = String(testimonial.rating);
+        testimonialEditor.elements.message.value = testimonial.message;
+        root.querySelector("[data-testimonial-editor-title]").textContent = labels.editTitle;
+        root.querySelector("[data-testimonial-cancel-edit]").hidden = false;
+        testimonialEditor.scrollIntoView({ behavior: "smooth", block: "start" });
+        testimonialEditor.elements.author.focus();
+      });
+
+      if (testimonial.status !== "approved") {
+        addAction(labels.approve, () => updateTestimonialStatus(testimonial.id, "approved"));
+      }
+      if (testimonial.status !== "rejected") {
+        addAction(labels.hide, () => updateTestimonialStatus(testimonial.id, "rejected"));
+      }
+      addAction(labels.remove, async () => {
+        if (!window.confirm(labels.confirmDelete)) return;
+        try {
+          await window.MGH_DATA.deleteTestimonial(testimonial.id);
+          await loadDashboard();
+          announce(labels.saved);
+        } catch (error) {
+          console.error("Could not delete testimonial.", error);
+          announce(labels.actionFailed, true);
+        }
+      }, true);
+      item.append(details, actions);
+      testimonialList.append(item);
+    });
+  };
+
+  const updateTestimonialStatus = async (id, status) => {
+    try {
+      await window.MGH_DATA.setTestimonialStatus(id, status);
+      await loadDashboard();
+      announce(labels.saved);
+    } catch (error) {
+      console.error("Could not update testimonial status.", error);
+      announce(labels.actionFailed, true);
+    }
+  };
+
+  const loadDashboard = async () => {
+    statusMessage.textContent = labels.loading;
+    try {
+      [reservations, testimonials] = await Promise.all([
+        window.MGH_DATA.getAdminReservations(),
+        window.MGH_DATA.getAdminTestimonials(),
+      ]);
+      updateStatistics();
+      renderReservations();
+      renderTestimonials();
+      statusMessage.textContent = "";
+    } catch (error) {
+      console.error("Could not load administrator data.", error);
+      announce(labels.loadFailed, true);
+    }
+  };
+
+  const showDashboard = async (user) => {
+    if (verifyingUserId === user.id) return;
+    verifyingUserId = user.id;
+    adminUser = user;
+    loginStatus.textContent = labels.loading;
+
+    try {
+      const isAdmin = await window.MGH_DATA.isBookingAdmin();
+      if (!isAdmin) {
+        await client.auth.signOut();
+        adminUser = null;
+        dashboard.hidden = true;
+        loginSection.hidden = false;
+        loginStatus.textContent = labels.notAdmin;
+        return;
+      }
+      loginSection.hidden = true;
+      dashboard.hidden = false;
+      root.querySelector("[data-admin-identity]").textContent = user.email || "";
+      await loadDashboard();
+    } catch (error) {
+      console.error("Could not verify administrator authorization.", error);
+      await client.auth.signOut();
+      adminUser = null;
+      dashboard.hidden = true;
+      loginSection.hidden = false;
+      loginStatus.textContent = labels.notAdmin;
+    } finally {
+      verifyingUserId = null;
+    }
+  };
+
+  loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = loginForm.querySelector("[type='submit']");
+    button.disabled = true;
+    loginStatus.textContent = labels.loading;
+    try {
+      const { data, error } = await client.auth.signInWithPassword({
+        email: loginForm.elements.email.value.trim(),
+        password: loginForm.elements.password.value,
+      });
+      if (error) throw error;
+      await showDashboard(data.user);
+    } catch (error) {
+      console.error("Administrator sign-in failed.", error);
+      loginStatus.textContent = labels.loginFailed;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  root.querySelector("[data-admin-signout]").addEventListener("click", async () => {
+    await client.auth.signOut();
+    dashboard.hidden = true;
+    loginSection.hidden = false;
+    loginForm.reset();
+    loginStatus.textContent = labels.authRequired;
+  });
+
+  client.auth.onAuthStateChange((_event, session) => {
+    if (session?.user && !adminUser) {
+      window.setTimeout(() => showDashboard(session.user), 0);
+    } else if (!session) {
+      adminUser = null;
+      dashboard.hidden = true;
+      loginSection.hidden = false;
+    }
+  });
+
+  root.querySelectorAll("[data-admin-view]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const showTestimonials = button.dataset.adminView === "testimonials";
+      root.querySelector("[data-admin-reservations]").hidden = showTestimonials;
+      root.querySelector("[data-admin-testimonials]").hidden = !showTestimonials;
+      root.querySelectorAll("[data-admin-view]").forEach((tab) => {
+        tab.setAttribute("aria-pressed", String(tab === button));
+      });
+    });
+  });
+
+  [
+    "[data-reservation-search]",
+    "[data-reservation-status-filter]",
+    "[data-reservation-from]",
+    "[data-reservation-to]",
+  ].forEach((selector) => root.querySelector(selector).addEventListener("input", renderReservations));
+  root.querySelector("[data-testimonial-status-filter]").addEventListener("change", renderTestimonials);
+  root.querySelector("[data-admin-refresh]").addEventListener("click", loadDashboard);
+  root.querySelector("[data-testimonial-cancel-edit]").addEventListener("click", resetTestimonialEditor);
+
+  testimonialEditor.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!testimonialEditor.reportValidity()) return;
+    const values = new FormData(testimonialEditor);
+    const testimonial = {
+      id: values.get("id") || null,
+      author: values.get("author").toString(),
+      rating: Number(values.get("rating")),
+      message: values.get("message").toString(),
+    };
+    try {
+      await window.MGH_DATA.saveAdminTestimonial(testimonial);
+      resetTestimonialEditor();
+      await loadDashboard();
+      announce(labels.saved);
+    } catch (error) {
+      console.error("Could not save testimonial.", error);
+      announce(labels.actionFailed, true);
+    }
+  });
+
+  client.auth.getSession().then(({ data, error }) => {
+    if (error) {
+      console.error("Could not restore administrator session.", error);
+      loginStatus.textContent = labels.authRequired;
+      return;
+    }
+    if (data.session?.user) showDashboard(data.session.user);
+    else loginStatus.textContent = labels.authRequired;
+  });
+})();

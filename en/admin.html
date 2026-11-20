@@ -1,9 +1,113 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Administration | Mary’s Guest House</title><meta name="robots" content="noindex, nofollow">
-  <link rel="stylesheet" href="../css/styles.css"><script src="../js/main.js" defer></script></head><body>
-  <header class="admin-header"><a href="index.html">Mary’s Guest House</a><a href="index.html">Back to website</a><a href="../admin.html" lang="fr">Français</a></header>
-  <main class="admin-page"><section class="admin-intro"><p class="eyebrow">ADMINISTRATION</p><h1>Sign in</h1><p>This screen is a visual placeholder for future Supabase Auth integration.</p></section>
-    <aside class="admin-notice" role="note">Authentication is not connected. These controls do not verify credentials or protect data.</aside>
-    <section class="admin-login-preview"><form><label for="admin-email">Email</label><input id="admin-email" type="email" autocomplete="username" disabled><label for="admin-password">Password</label><input id="admin-password" type="password" autocomplete="current-password" disabled><button type="button" disabled>Sign in (not active)</button></form></section>
-  </main><footer><p>Mary’s Guest House · <a href="../admin.html" lang="fr">Français</a></p></footer></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Administration | Mary’s Guest House</title>
+  <link rel="stylesheet" href="../css/styles.css">
+  <script src="../js/config.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="../js/supabase.js" defer></script>
+  <script src="../js/data.js" defer></script>
+  <script src="../js/admin.js" defer></script>
+</head>
+<body>
+  <header class="admin-header">
+    <a href="index.html">Mary’s Guest House</a>
+    <a href="index.html">Back to website</a>
+    <a href="../admin.html" lang="fr">Français</a>
+  </header>
+  <main class="admin-page" data-admin-root>
+    <section class="admin-intro" aria-labelledby="admin-heading">
+      <p class="eyebrow">ADMINISTRATION</p>
+      <h1 id="admin-heading">Management dashboard</h1>
+      <p>Bookings and testimonials</p>
+    </section>
+
+    <section class="admin-login-preview" data-admin-login-section aria-labelledby="admin-login-heading">
+      <h2 id="admin-login-heading">Administrator sign in</h2>
+      <form data-admin-login>
+        <label for="admin-email">Email</label>
+        <input id="admin-email" name="email" type="email" autocomplete="username" required>
+        <label for="admin-password">Password</label>
+        <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit">Sign in</button>
+      </form>
+      <p class="admin-status" data-admin-login-status role="status" aria-live="polite"></p>
+    </section>
+
+    <section data-admin-dashboard hidden>
+      <div class="admin-toolbar">
+        <p data-admin-identity></p>
+        <button type="button" class="admin-secondary-button" data-admin-signout>Sign out</button>
+      </div>
+      <p class="admin-status" data-admin-status role="status" aria-live="polite"></p>
+
+      <section class="admin-stats" aria-label="Statistics">
+        <article><h2>Total bookings</h2><p data-stat-total>0</p></article>
+        <article><h2>Pending</h2><p data-stat-pending>0</p></article>
+        <article><h2>Confirmed</h2><p data-stat-confirmed>0</p></article>
+        <article><h2>Rejected</h2><p data-stat-rejected>0</p></article>
+        <article><h2>Cancelled</h2><p data-stat-cancelled>0</p></article>
+        <article><h2>Pending testimonials</h2><p data-stat-testimonials>0</p></article>
+      </section>
+
+      <nav class="admin-tabs" aria-label="Dashboard sections">
+        <button type="button" data-admin-view="reservations" aria-pressed="true">Bookings</button>
+        <button type="button" data-admin-view="testimonials" aria-pressed="false">Testimonials</button>
+        <button type="button" class="admin-secondary-button" data-admin-refresh>Refresh</button>
+      </nav>
+
+      <section class="admin-content" data-admin-reservations aria-labelledby="reservations-heading">
+        <div class="admin-section-heading">
+          <div><p class="eyebrow">STAYS</p><h2 id="reservations-heading">Bookings</h2></div>
+          <div class="admin-filters">
+            <label>Search<input type="search" data-reservation-search placeholder="Name, reference, email, phone"></label>
+            <label>Status<select data-reservation-status-filter><option value="">All</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="rejected">Rejected</option><option value="cancelled">Cancelled</option></select></label>
+            <label>From<input type="date" data-reservation-from></label>
+            <label>To<input type="date" data-reservation-to></label>
+          </div>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead><tr><th>Reference</th><th>Guest</th><th>Room</th><th>Dates</th><th>Guests</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody data-reservation-rows></tbody>
+          </table>
+        </div>
+        <p class="admin-empty" data-reservation-empty hidden>No bookings match these filters.</p>
+      </section>
+
+      <section class="admin-content" data-admin-testimonials hidden aria-labelledby="testimonials-heading">
+        <div class="admin-section-heading">
+          <div><p class="eyebrow">GUEST FEEDBACK</p><h2 id="testimonials-heading">Testimonials</h2></div>
+          <label>Status<select data-testimonial-status-filter><option value="">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>
+        </div>
+        <form class="admin-editor" data-testimonial-editor>
+          <h3 data-testimonial-editor-title>New testimonial</h3>
+          <input type="hidden" name="id">
+          <label for="testimonial-author">Name</label>
+          <input id="testimonial-author" name="author" type="text" maxlength="100" required>
+          <label for="testimonial-rating">Rating</label>
+          <select id="testimonial-rating" name="rating" required><option value="5">5/5</option><option value="4">4/5</option><option value="3">3/5</option><option value="2">2/5</option><option value="1">1/5</option></select>
+          <label for="testimonial-message">Testimonial</label>
+          <textarea id="testimonial-message" name="message" rows="4" maxlength="1000" required></textarea>
+          <div class="testimonial-form__actions">
+            <button type="submit">Save</button>
+            <button type="button" class="admin-secondary-button" data-testimonial-cancel-edit hidden>Cancel edit</button>
+          </div>
+        </form>
+        <ul class="testimonial-admin-list" data-admin-testimonial-list></ul>
+        <p class="admin-empty" data-testimonial-empty hidden>No testimonials match this status.</p>
+      </section>
+    </section>
+
+    <dialog class="admin-detail-dialog" data-reservation-dialog aria-labelledby="reservation-detail-title">
+      <form method="dialog"><button type="submit" class="admin-dialog-close" aria-label="Close">×</button></form>
+      <h2 id="reservation-detail-title">Booking details</h2>
+      <dl data-reservation-detail></dl>
+    </dialog>
+  </main>
+  <footer><p>Mary’s Guest House · <a href="index.html">Back to home</a> · © 2026</p></footer>
+</body>
+</html>

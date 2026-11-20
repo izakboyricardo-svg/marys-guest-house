@@ -180,8 +180,8 @@
         <h3>Your testimonial</h3>
         <form class="testimonial-form" data-public-testimonial-form data-language="en">
           <div class="testimonial-form__field">
-            <label for="visitor-first-name">First name</label>
-            <input id="visitor-first-name" name="firstName" type="text" maxlength="40" autocomplete="given-name" required>
+            <label for="visitor-author">Display name</label>
+            <input id="visitor-author" name="author" type="text" maxlength="100" autocomplete="name" required>
           </div>
           <div class="testimonial-form__field">
             <label for="visitor-rating">Rating</label>
@@ -196,7 +196,7 @@
           </div>
           <div class="testimonial-form__field testimonial-form__field--wide">
             <label for="visitor-comment">Comment about your stay</label>
-            <textarea id="visitor-comment" name="comment" rows="5" minlength="15" maxlength="700" required></textarea>
+            <textarea id="visitor-comment" name="comment" rows="5" minlength="15" maxlength="1000" required></textarea>
           </div>
           <div class="testimonial-form__honeypot" aria-hidden="true">
             <label for="visitor-website">Leave this field empty</label>
@@ -280,6 +280,8 @@
     <p><a href="../index.html" lang="fr">Français</a></p>
     <p>&copy; 2026 Mary’s Guest House</p>
   </footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="../js/supabase.js" defer></script>
   <script src="../js/data.js" defer></script>
   <script src="../js/main.js" defer></script>
 </body>

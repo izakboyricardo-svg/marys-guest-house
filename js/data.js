@@ -1,19 +1,6 @@
 (() => {
   "use strict";
 
-  const readTestimonials = () => {
-    const saved = localStorage.getItem("marysGuestHouseTestimonials");
-    if (!saved) return [];
-
-    const testimonials = JSON.parse(saved);
-
-    if (!Array.isArray(testimonials)) {
-      throw new TypeError("The local testimonials value must be an array.");
-    }
-
-    return testimonials;
-  };
-
   const getClient = () => {
     if (!window.MGH_SUPABASE) {
       throw new Error("Supabase is not initialized.");
@@ -117,7 +104,7 @@
       }
 
       const { data: result, error } = await getClient().rpc(
-        "create_confirmed_reservation",
+        "create_pending_reservation",
         {
           p_room_id: data.roomId,
           p_check_in: data.arrivalDate,
@@ -141,7 +128,7 @@
 
       if (
         !result ||
-        result.status !== "confirmed" ||
+        result.status !== "pending" ||
         !result.reference ||
         !Number.isInteger(Number(result.nightly_rate_xof)) ||
         !Number.isInteger(Number(result.total_xof)) ||
@@ -163,38 +150,108 @@
     },
 
     getTestimonials() {
-      return readTestimonials();
+      return this.getPublicTestimonials();
+    },
+
+    async getPublicTestimonials() {
+      const { data, error } = await getClient()
+        .from("testimonials")
+        .select("author, rating, message, created_at")
+        .eq("status", "approved")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      return Array.isArray(data) ? data : [];
     },
 
     async submitTestimonial(data) {
-      try {
-        const testimonials = readTestimonials();
+      const { error } = await getClient().rpc(
+        "submit_public_testimonial",
+        {
+          p_author: data.author,
+          p_rating: Number(data.rating),
+          p_message: data.message,
+        }
+      );
 
-        testimonials.push({
-          id:
-            window.crypto?.randomUUID?.() ||
-            `testimonial-${Date.now()}-${Math.random()
-              .toString(36)
-              .slice(2, 8)}`,
-          ...data,
-          moderationStatus: "pending",
-          submittedAt: new Date().toISOString(),
-        });
+      if (error) throw error;
+      return { success: true };
+    },
 
-        localStorage.setItem(
-          "marysGuestHouseTestimonials",
-          JSON.stringify(testimonials)
-        );
+    async isBookingAdmin() {
+      const { data, error } = await getClient().rpc("is_mgh_booking_admin");
+      if (error) throw error;
+      return data === true;
+    },
 
-        return { success: true };
-      } catch (error) {
-        console.error(
-          "Could not save the testimonial in local storage.",
-          error
-        );
+    async getAdminReservations() {
+      const { data, error } = await getClient()
+        .from("reservations")
+        .select("*")
+        .order("created_at", { ascending: false });
 
-        return { success: false, error };
-      }
+      if (error) throw error;
+      return Array.isArray(data) ? data : [];
+    },
+
+    async setReservationStatus(reservationId, status) {
+      const { data, error } = await getClient().rpc(
+        "admin_set_reservation_status",
+        { p_reservation_reference: String(reservationId), p_status: status }
+      );
+
+      if (error) throw error;
+      return data;
+    },
+
+    async getAdminTestimonials() {
+      const { data, error } = await getClient()
+        .from("testimonials")
+        .select("id, author, rating, message, status, created_at")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      return Array.isArray(data) ? data : [];
+    },
+
+    async saveAdminTestimonial(testimonial) {
+      const client = getClient();
+      const values = {
+        author: testimonial.author.trim(),
+        rating: Number(testimonial.rating),
+        message: testimonial.message.trim(),
+      };
+      const query = testimonial.id
+        ? client.from("testimonials").update(values).eq("id", testimonial.id)
+        : client.from("testimonials").insert({ ...values, status: "pending" });
+      const { data, error } = await query
+        .select("id, author, rating, message, status, created_at")
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+
+    async setTestimonialStatus(id, status) {
+      const { data, error } = await getClient()
+        .from("testimonials")
+        .update({ status })
+        .eq("id", id)
+        .select("id, author, rating, message, status, created_at")
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+
+    async deleteTestimonial(id) {
+      const { error } = await getClient()
+        .from("testimonials")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+      return true;
     },
   };
 })();

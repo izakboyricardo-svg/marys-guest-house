@@ -1,8 +1,6 @@
 -- Mary's Guest House — diagnostic SQL strictly read-only
--- Project: lewdluivyxdjggysdkzz (as configured in js/supabase.js)
--- Execute manually in Supabase SQL Editor while connected as the database owner.
--- This script only selects from PostgreSQL catalog views and aggregates reservation data.
--- It does not expose client names, emails, phones, notes or API secrets.
+-- Project: lewdluivyxdjggysdkzz
+-- Diagnostic uniquement : aucune création, suppression ou modification de données.
 
 -- 1. Columns and types: core tables
 select
@@ -25,7 +23,7 @@ where table_schema = 'public'
   )
 order by table_name, ordinal_position;
 
--- 2. Presence and columns of promotion tables, if present
+-- 2. Presence and columns of promotion tables
 select
   table_name,
   ordinal_position,
@@ -99,7 +97,7 @@ where p.oid in (
 )
 order by function_name;
 
--- 6. Exact anti-overlap constraint: name and SQL definition
+-- 6. Exact anti-overlap constraint
 select
   c.conname as constraint_name,
   c.convalidated as is_valid,
@@ -179,7 +177,7 @@ select
   a.check_in as a_check_in,
   a.check_out as a_check_out,
   b.check_in as b_check_in,
-  b.check_out as b.check_out
+  b.check_out as b_check_out
 from numbered_reservations a
 join numbered_reservations b
   on b.room_id = a.room_id
@@ -248,7 +246,7 @@ where n.nspname = 'public'
   )
 order by p.proname, identity_arguments, r.rolname;
 
--- 13. Booking and owner RPC definitions; legacy manual-status RPCs must be revoked
+-- 13. Booking and owner RPC definitions
 select
   p.proname,
   pg_get_function_identity_arguments(p.oid) as identity_arguments,
@@ -379,7 +377,6 @@ where table_schema = 'public'
 order by table_name, grantee, column_name, privilege_type;
 
 -- 19. Masked administrator identities and Auth links
--- Uses dynamic SQL so the script remains safe if mgh_booking_admins is absent.
 do $$
 declare
   v_admin record;
@@ -412,8 +409,7 @@ begin
 end;
 $$;
 
--- 20. Owner authorization result for the current SQL session, if authenticated
--- The function is called dynamically only when it exists.
+-- 20. Owner authorization result for the current SQL session
 do $$
 declare
   v_is_admin boolean;

@@ -332,8 +332,8 @@
 
       if (Number.isInteger(result.nightlyRateXof) && result.nightlyRateXof >= 0) {
         pricing.nightlyRate = result.nightlyRateXof;
-        renderRate();
       }
+      renderRate();
       if (Number.isInteger(result.capacity) && result.capacity > 0) {
         room.capacity = result.capacity;
         text("[data-room-capacity]", String(result.capacity));

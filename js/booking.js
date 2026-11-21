@@ -26,7 +26,10 @@
         departure: "Départ",
         nights: "Nombre de nuits",
         nightlyRate: "Prix par nuit",
-        total: "Total estimatif",
+        total: "Total",
+        normalTotal: "Total au tarif normal",
+        promotionApplied: "Promotion appliquée",
+        discountAmount: "Remise",
         guests: "Voyageurs",
         adults: "Adultes",
         children: "Enfants",
@@ -70,7 +73,10 @@
         departure: "Check-out",
         nights: "Number of nights",
         nightlyRate: "Price per night",
-        total: "Estimated total",
+        total: "Total",
+        normalTotal: "Total at regular rate",
+        promotionApplied: "Promotion applied",
+        discountAmount: "Discount",
         guests: "Guests",
         adults: "Adults",
         children: "Children",
@@ -230,17 +236,13 @@
     if (nights <= 0) return null;
 
     const subtotal = pricing.nightlyRate * nights;
-    const discount = Math.round(
-      subtotal * (pricing.promotionPercent || 0) / 100
-    );
 
     return {
       room,
       pricing,
       nights,
       subtotal,
-      discount,
-      total: subtotal - discount,
+      total: subtotal,
     };
   };
 
@@ -442,6 +444,7 @@
 
       const room = config.rooms[roomId];
       const pricing = config.pricing[room.pricingKey];
+      let roomRateXof = pricing.nightlyRate;
 
       let availability = hasValidStay
         ? "checking"
@@ -458,7 +461,7 @@
 
         const rate = document.createElement("p");
         rate.className = "room-booking-info__rate";
-        rate.textContent = `${pricing.rateType === "from" ? isFrench ? "À partir de " : "From " : ""}${formatMoney(pricing.nightlyRate)} / ${isFrench ? "nuit" : "night"}`;
+        rate.textContent = `${pricing.rateType === "from" ? isFrench ? "À partir de " : "From " : ""}${formatMoney(roomRateXof)} / ${isFrench ? "nuit" : "night"}`;
         info.append(rate);
 
         const estimate = document.createElement("p");
@@ -504,6 +507,11 @@
 
       renderPricing();
       document.addEventListener("mgh-currency-change", renderPricing);
+      if (!hasValidStay) {
+        window.MGH_DATA.getPublicRoomPrice(roomId)
+          .then((priceXof) => { roomRateXof = priceXof; renderPricing(); })
+          .catch((error) => console.error("Could not load the current room price.", error));
+      }
 
       const bookingUrl = new URL(
         isFrench ? "reservation.html" : "booking.html",
@@ -551,7 +559,7 @@
           .then((result) => {
             availability = result.status;
             if (Number.isInteger(result.nightlyRateXof) && result.nightlyRateXof >= 0) {
-              pricing.nightlyRate = result.nightlyRateXof;
+              roomRateXof = result.nightlyRateXof;
             }
             if (Number.isInteger(result.capacity) && result.capacity > 0) {
               room.capacity = result.capacity;
@@ -1137,6 +1145,9 @@
       data.nights = result.nights;
       data.nightlyRateXof = result.nightlyRateXof;
       data.totalXof = result.totalXof;
+      data.normalTotalXof = result.normalTotalXof;
+      data.promotionPercent = result.promotionPercent;
+      data.discountXof = result.discountXof;
       data.displayedTotal = formatMoney(result.totalXof);
 
       form.hidden = true;
@@ -1168,6 +1179,13 @@
           `${data.adults} ${adultLabel}${data.children ? `, ${data.children} ${childLabel}` : ""}`,
         ],
         [tr("nightlyRate"), formatMoney(data.nightlyRateXof)],
+        ...(data.promotionPercent > 0
+          ? [
+              [tr("normalTotal"), formatMoney(data.normalTotalXof)],
+              [tr("promotionApplied"), `${data.promotionPercent}%`],
+              [tr("discountAmount"), `− ${formatMoney(data.discountXof)}`],
+            ]
+          : []),
         [tr("total"), data.displayedTotal],
         [tr("firstName"), data.firstName],
         [tr("lastName"), data.lastName],

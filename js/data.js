@@ -137,13 +137,39 @@
         throw new Error("The reservation service returned an invalid confirmation.");
       }
 
+      const totalXof = Number(result.total_xof);
+      const hasPromotionDetails = result.normal_total_xof != null ||
+        result.promotion_percent != null || result.discount_xof != null;
+      const normalTotalXof = result.normal_total_xof == null
+        ? totalXof
+        : Number(result.normal_total_xof);
+      const promotionPercent = result.promotion_percent == null
+        ? 0
+        : Number(result.promotion_percent);
+      const discountXof = result.discount_xof == null
+        ? 0
+        : Number(result.discount_xof);
+
+      if (
+        !Number.isSafeInteger(totalXof) || totalXof < 0 ||
+        !Number.isSafeInteger(normalTotalXof) || normalTotalXof < 0 ||
+        !Number.isInteger(promotionPercent) || promotionPercent < 0 || promotionPercent > 100 ||
+        !Number.isSafeInteger(discountXof) || discountXof < 0 ||
+        (hasPromotionDetails && normalTotalXof - discountXof !== totalXof)
+      ) {
+        throw new Error("The reservation service returned invalid price details.");
+      }
+
       return {
         reference: result.reference,
         submitted: true,
         localOnly: false,
         status: result.status,
         nightlyRateXof: Number(result.nightly_rate_xof),
-        totalXof: Number(result.total_xof),
+        totalXof,
+        normalTotalXof,
+        promotionPercent,
+        discountXof,
         nights: Number(result.nights),
         data,
       };

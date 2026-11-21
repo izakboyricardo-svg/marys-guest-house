@@ -578,8 +578,8 @@ if (publicTestimonialsList) {
     const raw = String(error?.message || "");
     if (code === "PGRST202" || /submit_public_testimonial.*(not find|schema cache|does not exist)/i.test(raw)) {
       return isEnglish
-        ? "The testimonial service is not installed in Supabase yet. Please contact the guest house."
-        : "Le service de témoignages n’est pas encore installé dans Supabase. Contactez l’établissement.";
+        ? "Supabase does not expose the public testimonial endpoint. Its RPC and anonymous permissions need to be checked."
+        : "Supabase n’expose pas le service public de témoignages. Il faut vérifier la RPC et ses droits pour les visiteurs.";
     }
     if (code === "42501" || /permission denied|not authorized|administrator access required/i.test(raw)) {
       return isEnglish

@@ -33,6 +33,7 @@
         newTitle: "New testimonial",
         cancelEdit: "Cancel edit",
         dateRange: "Dates",
+        nights: "Nights",
         adults: "adults",
         children: "children",
         email: "Email",
@@ -76,6 +77,7 @@
         newTitle: "Nouveau témoignage",
         cancelEdit: "Annuler la modification",
         dateRange: "Dates",
+        nights: "Nuits",
         adults: "adultes",
         children: "enfants",
         email: "E-mail",
@@ -174,6 +176,7 @@
       [labels.room, getRoomName(reservation.room_id)],
       [labels.checkIn, formatDate(reservation.check_in)],
       [labels.checkOut, formatDate(reservation.check_out)],
+      [labels.nights, Number.isInteger(Number(reservation.nights)) ? reservation.nights : Math.max(0, Math.round((new Date(`${reservation.check_out}T00:00:00Z`) - new Date(`${reservation.check_in}T00:00:00Z`)) / 86400000))],
       [labels.adults, reservation.adults],
       [labels.children, reservation.children],
       [labels.total, formatMoney(reservation.total_xof)],
@@ -218,6 +221,7 @@
         cell(`${reservation.first_name || ""} ${reservation.last_name || ""}`.trim()),
         cell(getRoomName(reservation.room_id)),
         cell(`${formatDate(reservation.check_in)} – ${formatDate(reservation.check_out)}`),
+        cell(String(Math.max(0, Math.round((new Date(`${reservation.check_out}T00:00:00Z`) - new Date(`${reservation.check_in}T00:00:00Z`)) / 86400000)))),
         cell(`${reservation.adults || 0} ${labels.adults}, ${reservation.children || 0} ${labels.children}`),
         cell(formatMoney(reservation.total_xof))
       );
@@ -371,14 +375,25 @@
       save.type = "button";
       save.textContent = isEnglish ? "Save price" : "Enregistrer le prix";
       save.addEventListener("click", async () => {
+        const priceXof = Number(input.value);
+        if (!Number.isSafeInteger(priceXof) || priceXof < 0) {
+          announce(isEnglish ? "Enter a whole price of zero or more." : "Saisissez un prix entier supérieur ou égal à zéro.", true);
+          input.focus();
+          return;
+        }
         save.disabled = true;
         try {
-          await window.MGH_DATA.setRoomPrice(room.id, input.value);
+          const result = await window.MGH_DATA.setRoomPrice(room.id, priceXof);
+          if (result?.room_id !== room.id || Number(result?.price_xof) !== priceXof) {
+            throw new Error("Supabase did not confirm the saved room price.");
+          }
           await loadDashboard();
           announce(labels.saved);
         } catch (error) {
           console.error("Could not update room price.", error);
-          announce(labels.actionFailed, true);
+          announce(`${labels.actionFailed} ${error.message || ""}`.trim(), true);
+        } finally {
+          save.disabled = false;
         }
       });
       card.append(title, price, save);
@@ -513,7 +528,7 @@
     renderOccupancy();
 
     const hasError = results.some((result) => result?.__error);
-    if (hasError) announce(labels.loadFailed, true);
+    if (hasError) announce(`${labels.loadFailed} ${results.filter((result) => result?.__error).map((result) => result.__error.message).filter(Boolean).join(" · ")}`, true);
     else statusMessage.textContent = "";
   };
 

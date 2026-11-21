@@ -152,6 +152,14 @@
     }
   };
   renderRate();
+  window.MGH_DATA.getPublicRoomPrice(roomId)
+    .then((priceXof) => {
+      pricing.nightlyRate = priceXof;
+      renderRate();
+    })
+    .catch((error) => {
+      console.error("Could not load the current room price.", error);
+    });
   document.addEventListener("mgh-currency-change", (event) => {
     currency = event.detail.currency;
     renderRate();

@@ -230,6 +230,24 @@
       return Array.isArray(data) ? data : [];
     },
 
+    async getPublicRoomPrice(roomId) {
+      if (!window.MGH_CONFIG?.rooms?.[roomId]) {
+        throw new RangeError("Unknown room identifier.");
+      }
+      const { data, error } = await getClient()
+        .from("rooms")
+        .select("id,price_xof")
+        .eq("id", roomId)
+        .eq("active", true)
+        .maybeSingle();
+      if (error) throw error;
+      const priceXof = Number(data?.price_xof);
+      if (!data || data.price_xof == null || !Number.isSafeInteger(priceXof) || priceXof < 0) {
+        throw new Error("The room price is not available.");
+      }
+      return priceXof;
+    },
+
     async setRoomPrice(roomId, priceXof) {
       const { data, error } = await getClient().rpc("admin_set_room_price", {
         p_room_id: roomId,

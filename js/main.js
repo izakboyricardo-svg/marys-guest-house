@@ -573,6 +573,28 @@ if (publicTestimonialsList) {
   const status = document.querySelector("[data-testimonial-submit-status]");
   const authorField = form.elements.namedItem("author");
   const commentField = form.elements.namedItem("comment");
+  const testimonialErrorMessage = (error) => {
+    const code = error?.code || "";
+    const raw = String(error?.message || "");
+    if (code === "PGRST202" || /submit_public_testimonial.*(not find|schema cache|does not exist)/i.test(raw)) {
+      return isEnglish
+        ? "The testimonial service is not installed in Supabase yet. Please contact the guest house."
+        : "Le service de témoignages n’est pas encore installé dans Supabase. Contactez l’établissement.";
+    }
+    if (code === "42501" || /permission denied|not authorized|administrator access required/i.test(raw)) {
+      return isEnglish
+        ? "Supabase refused the submission. The public testimonial permissions need to be checked."
+        : "Supabase a refusé l’envoi. Les autorisations publiques des témoignages doivent être vérifiées.";
+    }
+    if (!navigator.onLine || /failed to fetch|network|fetch failed/i.test(raw)) {
+      return isEnglish
+        ? "The connection to Supabase failed. Check your internet connection and try again."
+        : "La connexion à Supabase a échoué. Vérifiez votre connexion Internet et réessayez.";
+    }
+    return isEnglish
+      ? `The testimonial could not be saved${raw ? ` (${raw})` : ". Please try again later."}`
+      : `Le témoignage n’a pas pu être enregistré${raw ? ` (${raw})` : ". Réessayez plus tard."}`;
+  };
 
   form.addEventListener("invalid", (event) => {
     if (form.dataset.invalidMessageSet === "true") return;
@@ -667,6 +689,11 @@ if (publicTestimonialsList) {
       submission = await window.MGH_DATA.submitTestimonial(testimonial);
     } catch (error) {
       console.error("Could not submit the testimonial.", error);
+      setLoading(form, false);
+      status.dataset.state = "error";
+      status.textContent = testimonialErrorMessage(error);
+      showToast(status.textContent);
+      return;
     }
     if (!submission?.success) {
       setLoading(form, false);

@@ -1,3 +1,7 @@
+-- LEGACY DRAFT: do not execute. Its pending-booking and manual accept/reject
+-- workflow conflicts with the required automatically confirmed booking flow.
+-- Use final-implementation.sql after read-only preflight and owner verification.
+
 begin;
 
 create or replace function public.set_reservation_defaults()

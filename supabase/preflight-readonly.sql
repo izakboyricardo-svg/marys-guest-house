@@ -248,7 +248,7 @@ where n.nspname = 'public'
   )
 order by p.proname, identity_arguments, r.rolname;
 
--- 13. Presence and function identity of the two key admin/reservation RPCs
+-- 13. Booking and owner RPC definitions; legacy manual-status RPCs must be revoked
 select
   p.proname,
   pg_get_function_identity_arguments(p.oid) as identity_arguments,
@@ -261,6 +261,9 @@ join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
   and p.proname in (
     'is_mgh_booking_admin',
+    'create_confirmed_reservation',
+    'admin_cancel_reservation',
+    'create_pending_reservation',
     'admin_set_reservation_status'
   )
 order by p.proname, identity_arguments;
@@ -447,6 +450,8 @@ where n.nspname = 'public'
     'admin_set_reservation_status',
     'create_confirmed_reservation',
     'create_pending_reservation',
+    'get_room_availability',
+    'get_occupied_room_periods',
     'admin_cancel_reservation',
     'admin_set_room_price',
     'admin_save_promotion',

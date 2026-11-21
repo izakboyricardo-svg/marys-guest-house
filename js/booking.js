@@ -550,7 +550,7 @@
         window.MGH_DATA.getAvailability(roomId, arrival, departure)
           .then((result) => {
             availability = result.status;
-            if (Number.isInteger(result.nightlyRateXof) && result.nightlyRateXof > 0) {
+            if (Number.isInteger(result.nightlyRateXof) && result.nightlyRateXof >= 0) {
               pricing.nightlyRate = result.nightlyRateXof;
             }
             if (Number.isInteger(result.capacity) && result.capacity > 0) {
@@ -851,7 +851,7 @@
       const selected = config.rooms[roomSelect.value];
       const pricing = config.pricing[selected.pricingKey];
 
-      if (Number.isInteger(result.nightlyRateXof) && result.nightlyRateXof > 0) {
+      if (Number.isInteger(result.nightlyRateXof) && result.nightlyRateXof >= 0) {
         pricing.nightlyRate = result.nightlyRateXof;
       }
 

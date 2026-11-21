@@ -165,12 +165,28 @@
     },
 
     async submitTestimonial(data) {
+      const author = typeof data?.author === "string" ? data.author.trim() : "";
+      const message = typeof data?.message === "string" ? data.message.trim() : "";
+      const rating = Number(data?.rating);
+
+      if (
+        !author ||
+        author.length > 100 ||
+        !Number.isInteger(rating) ||
+        rating < 1 ||
+        rating > 5 ||
+        message.length < 15 ||
+        message.length > 1000
+      ) {
+        throw new RangeError("Invalid testimonial details.");
+      }
+
       const { error } = await getClient().rpc(
         "submit_public_testimonial",
         {
-          p_author: data.author,
-          p_rating: Number(data.rating),
-          p_message: data.message,
+          p_author: author,
+          p_rating: rating,
+          p_message: message,
         }
       );
 

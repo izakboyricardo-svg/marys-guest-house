@@ -1,94 +1,91 @@
-# Supabase booking setup
+# Supabase deployment review
 
-The booking flow uses the existing `rooms`, `reservations`, `settings`, and
-`testimonials` tables. The initial database setup is documented in
-[`../supabase/automatic-booking.sql`](../supabase/automatic-booking.sql); do not
-re-run it to enable the administrative dashboard. Review and apply the separate
-[`../supabase/admin-dashboard-and-testimonials.sql`](../supabase/admin-dashboard-and-testimonials.sql)
-only after checking its preconditions against the live schema. Neither flow
-requires a service-role key in the website.
+The website is configured for project `lewdluivyxdjggysdkzz`. No SQL was
+executed and no database rows or schema were modified during this work. Local
+browser smoke tests loaded pages whose normal scripts may issue anonymous,
+read-only public requests for approved testimonials and occupied room periods;
+no booking, testimonial, or administrative write was attempted. Do not run SQL
+until an owner reviews `supabase/preflight-readonly.sql` against the live project.
 
-## What the migration changes
+## Proposed SQL
 
-- Sets the maximum capacity of the existing rooms to two guests and makes the
-  capacity required for future room records.
-- The initial setup's `set_reservation_defaults()` validates and prices new
-  reservations from `rooms.price_xof`; the admin dashboard migration changes
-  new reservations to `pending` while preserving those checks.
-- Adds `get_room_availability()` for a public, date-based availability result
-  without exposing guest information.
-- Adds `get_occupied_room_periods()` in the separate
-  [`../supabase/occupied-room-periods.sql`](../supabase/occupied-room-periods.sql)
-  script. It returns only room IDs and future/ongoing check-in and check-out
-  dates for pending and confirmed reservations; it does not grant table access.
-- Adds `create_confirmed_reservation()` as the atomic booking operation. It
-  locks the room, checks its active state, capacity and dates, calculates the
-  server-side total, and inserts a confirmed reservation with a unique
-  reference.
-- Keeps the existing GiST exclusion constraint on pending and confirmed
-  reservations. The room lock also serializes simultaneous booking attempts.
-- Removes existing policies on the four application tables and installs
-  least-privilege policies. Anonymous clients can only read active rooms,
-  check availability, create reservations through the RPC, submit pending
-  testimonials, and read approved testimonials. Only the configured owner can
-  manage rooms, reservations, settings, and testimonials.
-- Registers owner UUID
-  `5a2a8c93-4305-48d6-a91f-1fac189bfbef` in the protected
-  `mgh_booking_admins` table. The user must already exist in Supabase Auth.
+`supabase/final-implementation.sql` is the single proposed migration. It is
+prepared for review, not verified against the live schema. It assumes the
+existing `public.rooms`, `public.reservations`, and `public.testimonials`
+tables and their columns used by the frontend. The preflight must confirm these
+tables, types, triggers, policies, status checks, and any daterange exclusions
+before execution.
 
-## Administrative dashboard migration
+The older `supabase/automatic-booking.sql`,
+`supabase/admin-dashboard-and-testimonials.sql`, and
+`supabase/occupied-room-periods.sql` are retained as audit history and marked
+as legacy. Do not run them alongside the proposed migration: the first two
+contain a pending/manual-booking workflow that conflicts with the required
+automatically confirmed booking flow.
 
-- Creates pending reservations through `create_pending_reservation()` and
-  revokes public execution of `create_confirmed_reservation()`.
-- Adds an administrator-only status transition RPC. It rechecks the room and
-  dates before confirming, and allows rejection or cancellation to release
-  dates. The existing GiST exclusion constraint is not recreated.
-- Keeps administrative reservation reads behind the existing RLS owner policy.
-- Adds a public testimonial submission RPC that always stores `pending`, and
-  grants anonymous reads only for approved testimonials and their public fields.
-- Uses the existing `is_mgh_booking_admin()` authorization table. The migration
-  does not add an administrator. Verify the owner's Auth UUID first; older
-  project notes contain inconsistent UUIDs.
-- Before execution, inspect any existing reservation status CHECK constraint.
-  If it conflicts with `rejected`, resolve that exact constraint deliberately;
-  do not drop policies or constraints generically.
+## Owner access
 
-## Booking and cancellation rules
+The proposed migration creates `mgh_booking_admins` and
+`is_mgh_booking_admin()` but intentionally does not insert an administrator.
+An authorized Supabase operator must first identify and verify the actual
+owner's Auth UUID, then register that existing user in the protected
+`mgh_booking_admins` table. No UUID is provided or inferred by this repository.
+Until that server-side membership is configured, the dashboard must deny access.
 
-- Check-out is exclusive: another stay can begin on the same date.
-- Only pending and confirmed reservations block dates. Cancelled reservations
-  no longer block a stay; the existing exclusion constraint remains intact.
-- Dates before the database's current date, inactive rooms and groups over
-  two guests are rejected by the database.
-- The database room price is authoritative. The browser only displays an
-  estimate; the total is recalculated from `price_xof` and the number of nights
-  in PostgreSQL. With the dashboard migration, the public request is pending
-  until an administrator confirms it.
-- Payment is collected at the property. No payment credentials or service-role
-  keys are used in the browser.
-- With the dashboard migration, the owner cancels a pending or confirmed
-  reservation through the authenticated dashboard. The public website has no
-  cancellation operation.
+## Frontend RPC contract
 
-## Verification after applying the migration
+| RPC | Purpose | Authorization |
+| --- | --- | --- |
+| `get_room_availability(p_room_id text, p_check_in date, p_check_out date)` | Return availability, rate, capacity | `anon`, `authenticated` |
+| `get_occupied_room_periods()` | Return room IDs and occupied dates only | `anon`, `authenticated` |
+| `create_confirmed_reservation(p_room_id text, p_check_in date, p_check_out date, p_adults integer, p_children integer, p_first_name text, p_last_name text, p_email text, p_phone text, p_country text, p_arrival_time text, p_notes text)` | Atomically check and create a confirmed reservation, price it server-side | `anon`, `authenticated` |
+| `submit_public_testimonial(p_author text, p_rating integer, p_message text)` | Save validated testimonial as `pending` | `anon`, `authenticated` |
+| `is_mgh_booking_admin()` | Check current authenticated user's owner membership | `authenticated` |
+| `admin_cancel_reservation(p_reference text)` | Cancel a confirmed reservation | `authenticated`, owner checked in function |
+| `admin_set_room_price(p_room_id text, p_price_xof integer)` | Change a room's price without recalculating historical totals | `authenticated`, owner checked in function |
+| `admin_save_promotion(p_id bigint, p_room_id text, p_name text, p_discount_percent integer, p_start_date date, p_end_date date, p_active boolean)` | Create or update a promotion | `authenticated`, owner checked in function |
+| `admin_delete_promotion(p_id bigint)` | Delete a promotion | `authenticated`, owner checked in function |
+| `admin_reservation_statistics()` | Return reservation, revenue, and occupancy statistics | `authenticated`, owner checked in function |
 
-1. Confirm all 12 existing rooms have `capacity = 2`.
-2. Confirm `reservations_room_id_daterange_excl` still exists.
-3. Confirm an anonymous client cannot insert directly into `reservations` or
-   read reservation rows, and an ordinary authenticated user cannot manage
-   application tables.
-4. Call `get_room_availability()` for free, overlapping, inactive and
-   check-out-boundary date ranges.
-5. Call `get_occupied_room_periods()` anonymously and confirm the response
-  contains only room IDs and dates, with no cancelled or past reservations.
-6. Submit overlapping public requests and verify both accepted database states
-  remain protected. Confirm one pending request while testing a concurrent
-  overlapping request; only a non-overlapping request may become confirmed.
-  Retry after rejecting or cancelling the blocking reservation.
-7. Confirm the returned price and total equal the room's XOF rate multiplied
-   by the number of nights.
-8. Test both language pages and mobile/desktop layouts.
+The browser also reads `rooms`, `reservations`, `testimonials`, and
+`room_promotions`. The proposed migration grants only active room reads
+publicly, owner-scoped reservation reads, approved-only public testimonial
+reads, and owner-scoped testimonial and promotion management.
 
-The migration updates database permissions and functions only when it is
-executed in Supabase. Until then, the website changes alone cannot make
-automatic booking live.
+## Expected data and rules
+
+- `rooms`: `id`, `name_fr`, `name_en`, `price_xof`, `capacity`, `active`.
+- `reservations`: `reference`, `room_id`, `check_in`, `check_out`, `adults`,
+  `children`, `first_name`, `last_name`, `email`, `phone`, `country`,
+  `arrival_time`, `notes`, `total_xof`, `status`, `created_at`.
+- `testimonials`: `id`, `author`, `rating`, `message`, `status`, `created_at`.
+- Proposed `room_promotions`: `id`, nullable `room_id`, `name`,
+  `discount_percent`, `start_date`, `end_date`, `active`, `created_at`.
+- Reservation dates use `[check_in, check_out)`: check-out is exclusive.
+  `pending` and `confirmed` reservations block overlaps.
+- New reservations are confirmed immediately. Room locking and the overlap
+  check run in one PostgreSQL RPC transaction; the database calculates and
+  snapshots the total. Later room-price edits do not rewrite old totals.
+- Promotions apply to new reservations using the stay's check-in date. A
+  room-specific promotion wins over a global one, then the greatest discount
+  wins within the same scope.
+
+## Required live verification before release
+
+1. Run only the read-only preflight and verify exact schema, status constraints,
+   triggers, RLS policies, grants, existing overlaps, and exclusion constraints.
+2. Verify the owner already exists in Supabase Auth and register only that
+   verified UUID in the server-protected admin membership table.
+3. Review the proposed migration against those results before applying it.
+4. Verify anon cannot read reservation/customer data, create reservations except
+   through the RPC, access inactive rooms, or read non-approved testimonials.
+5. Verify non-owner authenticated users cannot access dashboard data or mutate
+   rooms, reservations, testimonials, promotions, or admin membership.
+6. Exercise overlapping concurrent reservation attempts, pending legacy stays,
+   exclusive check-out dates, promotion calculations, cancellation, and
+   historical total immutability in a controlled Supabase environment.
+
+No Supabase RPC insertion, owner login, authorization, RLS policy, or concurrent
+booking behavior was tested as part of local validation. Production readiness
+remains blocked on live-schema review, owner membership, migration review, and
+the above Supabase checks.

@@ -1,3 +1,7 @@
+-- LEGACY DRAFT: do not execute. Use final-implementation.sql after read-only
+-- preflight and owner UUID verification. This file predates automatic-only
+-- confirmations and is retained for audit history.
+
 begin;
 
 update public.rooms
@@ -39,10 +43,6 @@ create table if not exists public.mgh_booking_admins (
 
 alter table public.mgh_booking_admins enable row level security;
 revoke all on public.mgh_booking_admins from public, anon, authenticated;
-
-insert into public.mgh_booking_admins (user_id)
-values ('5a2a8c93-f305-48d6-a91f-1fac189bfbaf')
-on conflict (user_id) do nothing;
 
 create or replace function public.is_mgh_booking_admin()
 returns boolean

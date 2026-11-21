@@ -322,7 +322,7 @@
               : "availabilityUnavailable"
         ];
 
-      if (Number.isInteger(result.nightlyRateXof) && result.nightlyRateXof > 0) {
+      if (Number.isInteger(result.nightlyRateXof) && result.nightlyRateXof >= 0) {
         pricing.nightlyRate = result.nightlyRateXof;
         renderRate();
       }

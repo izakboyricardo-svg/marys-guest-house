@@ -3,10 +3,40 @@ begin;
 --
 -- Mary's Guest House - data-preserving implementation migration
 --
--- This script is prepared but must be reviewed and executed only after the
--- live trigger, owner authorization and existing daterange constraint are verified.
--- It deliberately does not change existing reservation statuses or totals.
+-- This is the single proposed migration for review. Do not execute it until the
+-- read-only preflight has confirmed the live schema, existing policies,
+-- reservation constraints, and the verified owner Auth user. It never registers
+-- an administrator or changes existing reservation statuses or totals.
+-- Legacy automatic-booking.sql and admin-dashboard-and-testimonials.sql are
+-- historical drafts and must not be executed alongside this migration.
 --
+
+-- 0. Server-side owner lookup. The owner membership is intentionally not seeded:
+-- register only the verified owner Auth UUID after reviewing the live project.
+create table if not exists public.mgh_booking_admins (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+alter table public.mgh_booking_admins enable row level security;
+revoke all on public.mgh_booking_admins from public, anon, authenticated;
+
+create or replace function public.is_mgh_booking_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $function$
+  select exists (
+    select 1
+      from public.mgh_booking_admins
+     where user_id = auth.uid()
+  );
+$function$;
+
+revoke all on function public.is_mgh_booking_admin() from public, anon, authenticated;
+grant execute on function public.is_mgh_booking_admin() to authenticated;
 
 -- 1. Room promotions: global promotions have room_id NULL.
 create table if not exists public.room_promotions (
@@ -23,6 +53,83 @@ create table if not exists public.room_promotions (
 create index if not exists room_promotions_room_dates_idx
   on public.room_promotions (room_id, start_date, end_date)
   where active = true;
+
+-- Public availability is read-only and returns no guest information.
+create or replace function public.get_room_availability(
+  p_room_id text,
+  p_check_in date,
+  p_check_out date
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_room public.rooms%rowtype;
+  v_status text;
+begin
+  if p_check_in is null or p_check_out is null or p_check_out <= p_check_in then
+    raise exception using errcode = '22023', message = 'The requested date range is invalid.';
+  end if;
+
+  select * into v_room
+    from public.rooms
+   where id = p_room_id;
+
+  if not found or not v_room.active or v_room.capacity is null
+     or p_check_in < current_date then
+    v_status := 'unavailable';
+  elsif exists (
+    select 1
+      from public.reservations r
+     where r.room_id = p_room_id
+       and r.status in ('pending', 'confirmed')
+       and r.check_in < p_check_out
+       and r.check_out > p_check_in
+  ) then
+    v_status := 'occupied';
+  else
+    v_status := 'available';
+  end if;
+
+  return jsonb_build_object(
+    'status', v_status,
+    'nightly_rate_xof', v_room.price_xof,
+    'capacity', v_room.capacity
+  );
+end;
+$function$;
+
+revoke all on function public.get_room_availability(text, date, date)
+  from public, anon, authenticated;
+grant execute on function public.get_room_availability(text, date, date)
+  to anon, authenticated;
+
+-- Expose only room identifiers and occupied dates; check-out remains exclusive.
+create or replace function public.get_occupied_room_periods()
+returns table (
+  room_id text,
+  check_in date,
+  check_out date
+)
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $function$
+  select r.room_id, r.check_in, r.check_out
+    from public.reservations r
+   where r.status in ('pending', 'confirmed')
+     and r.check_out >= current_date
+   order by r.room_id, r.check_in, r.check_out;
+$function$;
+
+revoke all on function public.get_occupied_room_periods()
+  from public, anon, authenticated;
+grant execute on function public.get_occupied_room_periods()
+  to anon, authenticated;
 
 -- 2. Deterministic promotion selection.
 -- Specific-room promotions win over global promotions.
@@ -58,8 +165,6 @@ $function$;
 
 revoke all on function public.get_applicable_promotion(text, date)
   from public, anon, authenticated;
-grant execute on function public.get_applicable_promotion(text, date)
-  to authenticated;
 
 -- 3. Insert-only reservation trigger behavior.
 -- Existing reservations are not updated or reclassified by this trigger.
@@ -134,6 +239,9 @@ begin
 end;
 $function$;
 
+revoke all on function public.set_reservation_defaults()
+  from public, anon, authenticated;
+
 -- Replace only the trigger, not reservation rows or historical totals.
 drop trigger if exists reservations_set_defaults on public.reservations;
 drop trigger if exists set_reservation_defaults on public.reservations;
@@ -168,6 +276,7 @@ declare
   v_promotion record;
   v_discount bigint;
   v_total bigint;
+  v_saved_total bigint;
   v_reference text;
 begin
   if p_check_in is null or p_check_out is null
@@ -209,7 +318,7 @@ begin
     select 1
       from public.reservations r
      where r.room_id = p_room_id
-       and r.status = 'confirmed'
+       and r.status in ('pending', 'confirmed')
        and r.check_in < p_check_out
        and r.check_out > p_check_in
   ) then
@@ -243,15 +352,16 @@ begin
     btrim(p_phone), nullif(btrim(p_country), ''),
     nullif(btrim(p_arrival_time), ''), nullif(btrim(p_notes), ''),
     v_total::integer, 'confirmed'
-  );
+  )
+  returning total_xof into v_saved_total;
 
   return jsonb_build_object(
     'reference', v_reference,
     'status', 'confirmed',
     'nights', v_nights,
     'nightly_rate_xof', v_room.price_xof,
-    'discount_xof', v_discount,
-    'total_xof', v_total
+    'discount_xof', v_subtotal - v_saved_total,
+    'total_xof', v_saved_total
   );
 end;
 $function$;
@@ -264,9 +374,19 @@ grant execute on function public.create_confirmed_reservation(
 ) to anon, authenticated;
 
 -- Public creation of pending reservations is removed from the public path.
-revoke all on function public.create_pending_reservation(
-  text, date, date, integer, integer, text, text, text, text, text, text, text
-) from public, anon, authenticated;
+do $$
+begin
+  if to_regprocedure(
+    'public.create_pending_reservation(text,date,date,integer,integer,text,text,text,text,text,text,text)'
+  ) is not null then
+    execute 'revoke all on function public.create_pending_reservation(text,date,date,integer,integer,text,text,text,text,text,text,text) from public, anon, authenticated';
+  end if;
+
+  if to_regprocedure('public.admin_set_reservation_status(text,text)') is not null then
+    execute 'revoke all on function public.admin_set_reservation_status(text,text) from public, anon, authenticated';
+  end if;
+end;
+$$;
 
 -- 5. Anti-overlap protection without replacing an existing constraint.
 -- A named or pre-existing daterange exclusion is not recreated.
@@ -292,13 +412,13 @@ begin
       join public.reservations b
         on a.room_id = b.room_id
        and a.reference < b.reference
-       and a.status = 'confirmed'
-       and b.status = 'confirmed'
+       and a.status in ('pending', 'confirmed')
+       and b.status in ('pending', 'confirmed')
        and a.check_in < b.check_out
        and a.check_out > b.check_in;
 
     if v_overlap_count > 0 then
-      raise notice 'No exclusion constraint was created: % confirmed overlap(s) require explicit inventory and review.', v_overlap_count;
+      raise notice 'No exclusion constraint was created: % pending/confirmed overlap(s) require explicit inventory and review.', v_overlap_count;
     else
       create extension if not exists btree_gist;
       alter table public.reservations
@@ -306,7 +426,7 @@ begin
         exclude using gist (
           room_id with =,
           daterange(check_in, check_out, '[)') with &&
-        ) where (status = 'confirmed');
+        ) where (status in ('pending', 'confirmed'));
     end if;
   end if;
 end;
@@ -476,15 +596,44 @@ begin
   end if;
 
   return (
-    select jsonb_build_object(
-      'total', count(*),
-      'confirmed', count(*) filter (where status = 'confirmed'),
-      'pending', count(*) filter (where status = 'pending'),
-      'cancelled', count(*) filter (where status = 'cancelled'),
-      'rejected', count(*) filter (where status = 'rejected'),
-      'confirmed_revenue_xof', coalesce(sum(total_xof) filter (where status = 'confirmed'), 0)
+    with booking_totals as (
+      select
+        count(*) as total,
+        count(*) filter (where status = 'confirmed') as confirmed,
+        count(*) filter (where status = 'pending') as pending,
+        count(*) filter (where status = 'cancelled') as cancelled,
+        count(*) filter (where status = 'rejected') as rejected,
+        coalesce(sum(total_xof) filter (where status = 'confirmed'), 0) as confirmed_revenue_xof
+      from public.reservations
+    ),
+    room_totals as (
+      select
+        count(distinct rooms.id) as active_rooms,
+        count(distinct r.room_id) filter (
+          where r.check_in <= current_date and r.check_out > current_date
+        ) as occupied_rooms_today
+      from public.rooms rooms
+      left join public.reservations r
+        on r.room_id = rooms.id
+       and r.status in ('pending', 'confirmed')
+      where rooms.active
     )
-    from public.reservations
+    select jsonb_build_object(
+      'total', b.total,
+      'confirmed', b.confirmed,
+      'pending', b.pending,
+      'cancelled', b.cancelled,
+      'rejected', b.rejected,
+      'confirmed_revenue_xof', b.confirmed_revenue_xof,
+      'active_rooms', r.active_rooms,
+      'occupied_rooms_today', r.occupied_rooms_today,
+      'occupied_room_percent', coalesce(
+        round(100.0 * r.occupied_rooms_today / nullif(r.active_rooms, 0), 1),
+        0
+      )
+    )
+    from booking_totals b
+    cross join room_totals r
   );
 end;
 $function$;
@@ -526,6 +675,36 @@ grant execute on function public.submit_public_testimonial(text, integer, text)
   to anon, authenticated;
 
 alter table public.testimonials enable row level security;
+alter table public.rooms enable row level security;
+alter table public.reservations enable row level security;
+
+-- Keep public room access read-only and limited to active rooms, even if an
+-- older permissive policy remains in place.
+drop policy if exists "rooms_public_active_read_final" on public.rooms;
+drop policy if exists "rooms_public_active_guard_final" on public.rooms;
+create policy "rooms_public_active_read_final"
+  on public.rooms for select to anon, authenticated
+  using (active = true);
+create policy "rooms_public_active_guard_final"
+  on public.rooms as restrictive for select to anon
+  using (active = true);
+drop policy if exists "rooms_owner_read_final" on public.rooms;
+drop policy if exists "rooms_owner_guard_final" on public.rooms;
+create policy "rooms_owner_read_final"
+  on public.rooms for select to authenticated
+  using (public.is_mgh_booking_admin());
+create policy "rooms_owner_guard_final"
+  on public.rooms as restrictive for select to authenticated
+  using (active = true or public.is_mgh_booking_admin());
+
+drop policy if exists "reservations_owner_read_final" on public.reservations;
+drop policy if exists "reservations_owner_guard_final" on public.reservations;
+create policy "reservations_owner_read_final"
+  on public.reservations for select to authenticated
+  using (public.is_mgh_booking_admin());
+create policy "reservations_owner_guard_final"
+  on public.reservations as restrictive for select to authenticated
+  using (public.is_mgh_booking_admin());
 
 -- Preserve existing policies; add only owner/public policies with the final names.
 do $$
@@ -555,7 +734,31 @@ begin
 end;
 $$;
 
+drop policy if exists "testimonials_public_approved_guard_final" on public.testimonials;
+drop policy if exists "testimonials_authenticated_read_guard_final" on public.testimonials;
+drop policy if exists "testimonials_authenticated_insert_guard_final" on public.testimonials;
+drop policy if exists "testimonials_authenticated_update_guard_final" on public.testimonials;
+drop policy if exists "testimonials_authenticated_delete_guard_final" on public.testimonials;
+create policy "testimonials_public_approved_guard_final"
+  on public.testimonials as restrictive for select to anon
+  using (status = 'approved');
+create policy "testimonials_authenticated_read_guard_final"
+  on public.testimonials as restrictive for select to authenticated
+  using (status = 'approved' or public.is_mgh_booking_admin());
+create policy "testimonials_authenticated_insert_guard_final"
+  on public.testimonials as restrictive for insert to authenticated
+  with check (public.is_mgh_booking_admin());
+create policy "testimonials_authenticated_update_guard_final"
+  on public.testimonials as restrictive for update to authenticated
+  using (public.is_mgh_booking_admin())
+  with check (public.is_mgh_booking_admin());
+create policy "testimonials_authenticated_delete_guard_final"
+  on public.testimonials as restrictive for delete to authenticated
+  using (public.is_mgh_booking_admin());
+
 alter table public.room_promotions enable row level security;
+drop policy if exists "room_promotions_owner_manage_final" on public.room_promotions;
+drop policy if exists "room_promotions_owner_guard_final" on public.room_promotions;
 do $$
 begin
   if not exists (
@@ -572,10 +775,19 @@ begin
 end;
 $$;
 
-alter table public.rooms enable row level security;
-alter table public.reservations enable row level security;
+create policy "room_promotions_owner_guard_final"
+  on public.room_promotions as restrictive for all to authenticated
+  using (public.is_mgh_booking_admin())
+  with check (public.is_mgh_booking_admin());
 
+revoke all on public.rooms, public.reservations, public.testimonials
+  from public, anon, authenticated;
+grant select on public.rooms to anon, authenticated;
+grant select on public.reservations to authenticated;
+grant select, insert, update, delete on public.testimonials to authenticated;
+grant select on public.testimonials to anon;
 revoke all on public.room_promotions from public, anon, authenticated;
 grant select, insert, update, delete on public.room_promotions to authenticated;
 
+notify pgrst, 'reload schema';
 commit;

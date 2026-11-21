@@ -12,6 +12,7 @@
         loading: "Loading dashboard…",
         authRequired: "Sign in with the authorized administrator account.",
         notAdmin: "This account is not authorized to access the dashboard.",
+        verificationFailed: "Administrator access could not be verified. Please try again.",
         loginFailed: "Sign-in failed. Check your credentials and try again.",
         loadFailed: "Dashboard data could not be loaded.",
         saved: "Changes saved.",
@@ -54,6 +55,7 @@
         loading: "Chargement du tableau de bord…",
         authRequired: "Connectez-vous avec le compte administrateur autorisé.",
         notAdmin: "Ce compte n’est pas autorisé à accéder au tableau de bord.",
+        verificationFailed: "Les droits administrateur n’ont pas pu être vérifiés. Réessayez.",
         loginFailed: "Connexion impossible. Vérifiez vos identifiants et réessayez.",
         loadFailed: "Les données du tableau de bord n’ont pas pu être chargées.",
         saved: "Modifications enregistrées.",
@@ -150,6 +152,8 @@
     root.querySelector("[data-stat-total]").textContent = String(reservations.length);
     root.querySelector("[data-stat-confirmed]").textContent = String(count("confirmed"));
     root.querySelector("[data-stat-cancelled]").textContent = String(count("cancelled"));
+    root.querySelector("[data-stat-occupancy]").textContent =
+      `${Number(statistics.occupied_room_percent) || 0}%`;
     root.querySelector("[data-stat-revenue]").textContent = formatMoney(
       statistics.confirmed_revenue_xof ?? reservations
         .filter((item) => item.status === "confirmed")
@@ -398,10 +402,34 @@
       const title = document.createElement("h3");
       title.textContent = promotion.name;
       const scope = promotion.room_id
-        ? (rooms.find((room) => room.id === promotion.room_id)?.name_fr || promotion.room_id)
+        ? (rooms.find((room) => room.id === promotion.room_id)?.[isEnglish ? "name_en" : "name_fr"] || promotion.room_id)
         : (isEnglish ? "All rooms" : "Toutes les chambres");
       const details = document.createElement("p");
       details.textContent = `${scope} · ${promotion.discount_percent}% · ${formatDate(promotion.start_date)} – ${formatDate(promotion.end_date)} · ${promotion.active ? (isEnglish ? "Active" : "Active") : (isEnglish ? "Inactive" : "Inactive")}`;
+      const toggleButton = document.createElement("button");
+      toggleButton.type = "button";
+      toggleButton.textContent = promotion.active
+        ? (isEnglish ? "Deactivate" : "Désactiver")
+        : (isEnglish ? "Activate" : "Activer");
+      toggleButton.addEventListener("click", async () => {
+        toggleButton.disabled = true;
+        try {
+          await window.MGH_DATA.savePromotion({
+            id: promotion.id,
+            roomId: promotion.room_id,
+            name: promotion.name,
+            discountPercent: promotion.discount_percent,
+            startDate: promotion.start_date,
+            endDate: promotion.end_date,
+            active: !promotion.active,
+          });
+          await loadDashboard();
+          announce(labels.saved);
+        } catch (error) {
+          console.error("Could not change promotion status.", error);
+          announce(labels.actionFailed, true);
+        }
+      });
       const editButton = document.createElement("button");
       editButton.type = "button";
       editButton.textContent = labels.edit;
@@ -431,7 +459,7 @@
           announce(labels.actionFailed, true);
         }
       });
-      card.append(title, details, editButton, deleteButton);
+      card.append(title, details, toggleButton, editButton, deleteButton);
       list.append(card);
     });
   };
@@ -515,7 +543,7 @@
       adminUser = null;
       dashboard.hidden = true;
       loginSection.hidden = false;
-      loginStatus.textContent = labels.notAdmin;
+      loginStatus.textContent = labels.verificationFailed;
     } finally {
       verifyingUserId = null;
     }

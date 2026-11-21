@@ -1,3 +1,6 @@
+-- Standalone legacy helper. The authoritative proposed migration now includes
+-- this RPC in final-implementation.sql; do not apply both independently.
+
 create or replace function public.get_occupied_room_periods()
 returns table (
   room_id text,

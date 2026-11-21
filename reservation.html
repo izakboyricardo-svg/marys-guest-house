@@ -97,15 +97,15 @@
             <h2 id="customer-heading">2. Informations du client</h2>
             <div class="reservation-form__field">
               <label for="booking-first-name">Prénom</label>
-              <input id="booking-first-name" name="firstName" type="text" autocomplete="given-name" required>
+              <input id="booking-first-name" name="firstName" type="text" maxlength="100" autocomplete="given-name" required>
             </div>
             <div class="reservation-form__field">
               <label for="booking-last-name">Nom</label>
-              <input id="booking-last-name" name="lastName" type="text" autocomplete="family-name" required>
+              <input id="booking-last-name" name="lastName" type="text" maxlength="100" autocomplete="family-name" required>
             </div>
             <div class="reservation-form__field reservation-form__field--wide">
               <label for="booking-email">Adresse e-mail</label>
-              <input id="booking-email" name="email" type="email" autocomplete="email">
+              <input id="booking-email" name="email" type="email" maxlength="254" autocomplete="email">
             </div>
             <div class="reservation-form__field reservation-form__field--wide">
               <label for="booking-country">Pays / Nationalité</label>
@@ -126,7 +126,7 @@
             <h2 id="requests-heading">3. Demandes spéciales</h2>
             <div class="reservation-form__field reservation-form__field--wide">
               <label for="booking-requests">Demandes particulières <span>(facultatif)</span></label>
-              <textarea id="booking-requests" name="specialRequests" rows="4"></textarea>
+              <textarea id="booking-requests" name="specialRequests" rows="4" maxlength="2000"></textarea>
             </div>
           </section>
 

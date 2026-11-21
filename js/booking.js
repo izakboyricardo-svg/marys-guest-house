@@ -18,8 +18,8 @@
         invalidStay: "Vérifiez la chambre et choisissez une arrivée future et un départ postérieur.",
         chooseStay: "Choisissez une chambre et des dates valides pour continuer.",
         loading: "Envoi en cours…",
-        submit: "Envoyer la demande de réservation",
-        success: "Votre demande de réservation a été envoyée et attend la validation de l’établissement. Elle n’est pas encore confirmée.",
+        submit: "Réserver maintenant",
+        success: "Votre réservation est confirmée immédiatement.",
         requestReference: "Référence de réservation",
         room: "Chambre",
         arrival: "Arrivée",
@@ -62,8 +62,8 @@
         invalidStay: "Check the room and choose a future check-in date and a later check-out date.",
         chooseStay: "Choose a room and valid dates to continue.",
         loading: "Submitting…",
-        submit: "Send booking request",
-        success: "Your booking request has been sent and is awaiting the property’s approval. It is not confirmed yet.",
+        submit: "Book now",
+        success: "Your reservation is confirmed immediately.",
         requestReference: "Booking reference",
         room: "Room",
         arrival: "Check-in",
@@ -267,7 +267,6 @@
         available: "Disponible pour les dates choisies.",
         unavailable: "Non disponible pour les dates choisies.",
         occupied: "Réservée pour ces dates.",
-        pending: "Réservation en attente",
         reserved: "Réservation confirmée",
         error: "Disponibilité impossible à vérifier.",
       }
@@ -277,7 +276,6 @@
         available: "Available for the selected dates.",
         unavailable: "Unavailable for the selected dates.",
         occupied: "Reserved for these dates.",
-        pending: "Reservation pending",
         reserved: "Reservation confirmed",
         error: "Availability could not be checked.",
       };
@@ -530,7 +528,6 @@
           "error",
           "unavailable",
           "occupied",
-          "pending",
           "reserved",
         ].includes(state);
 

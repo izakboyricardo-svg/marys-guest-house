@@ -16,15 +16,11 @@
         loadFailed: "Dashboard data could not be loaded.",
         saved: "Changes saved.",
         actionFailed: "The action could not be completed.",
-        confirmApprove: "Confirm this booking? Its dates will become confirmed.",
-        confirmReject: "Reject this booking? Its dates will be released.",
         confirmCancel: "Cancel this confirmed booking and release its dates?",
         confirmDelete: "Delete this testimonial permanently?",
         emptyName: "Name not provided",
         empty: "—",
         statuses: { pending: "Pending", confirmed: "Confirmed", rejected: "Rejected", cancelled: "Cancelled", approved: "Approved" },
-        accept: "Accept",
-        reject: "Reject",
         cancel: "Cancel booking",
         details: "Details",
         edit: "Edit",
@@ -62,15 +58,11 @@
         loadFailed: "Les données du tableau de bord n’ont pas pu être chargées.",
         saved: "Modifications enregistrées.",
         actionFailed: "L’action n’a pas pu être effectuée.",
-        confirmApprove: "Confirmer cette réservation ? Les dates seront confirmées.",
-        confirmReject: "Refuser cette réservation ? Les dates seront libérées.",
         confirmCancel: "Annuler cette réservation confirmée et libérer ses dates ?",
         confirmDelete: "Supprimer définitivement ce témoignage ?",
         emptyName: "Nom non renseigné",
         empty: "—",
         statuses: { pending: "En attente", confirmed: "Confirmée", rejected: "Refusée", cancelled: "Annulée", approved: "Approuvé" },
-        accept: "Accepter",
-        reject: "Refuser",
         cancel: "Annuler",
         details: "Détails",
         edit: "Modifier",
@@ -115,6 +107,10 @@
   const reservationDetail = root.querySelector("[data-reservation-detail]");
   let reservations = [];
   let testimonials = [];
+  let rooms = [];
+  let promotions = [];
+  let occupiedPeriods = [];
+  let statistics = {};
   let adminUser = null;
   let verifyingUserId = null;
 
@@ -152,10 +148,13 @@
   const updateStatistics = () => {
     const count = (status) => reservations.filter((item) => item.status === status).length;
     root.querySelector("[data-stat-total]").textContent = String(reservations.length);
-    root.querySelector("[data-stat-pending]").textContent = String(count("pending"));
     root.querySelector("[data-stat-confirmed]").textContent = String(count("confirmed"));
-    root.querySelector("[data-stat-rejected]").textContent = String(count("rejected"));
     root.querySelector("[data-stat-cancelled]").textContent = String(count("cancelled"));
+    root.querySelector("[data-stat-revenue]").textContent = formatMoney(
+      statistics.confirmed_revenue_xof ?? reservations
+        .filter((item) => item.status === "confirmed")
+        .reduce((sum, item) => sum + (Number(item.total_xof) || 0), 0)
+    );
     root.querySelector("[data-stat-testimonials]").textContent = String(
       testimonials.filter((item) => item.status === "pending").length
     );
@@ -234,29 +233,7 @@
       detailButton.addEventListener("click", () => showReservationDetails(reservation));
       actions.append(detailButton);
 
-      if (reservation.status === "pending") {
-        [
-          ["confirmed", labels.accept, labels.confirmApprove],
-          ["rejected", labels.reject, labels.confirmReject],
-        ].forEach(([nextStatus, text, confirmation]) => {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.textContent = text;
-          button.addEventListener("click", async () => {
-            if (!window.confirm(confirmation)) return;
-            button.disabled = true;
-            try {
-              await window.MGH_DATA.setReservationStatus(reservation.reference, nextStatus);
-              await loadDashboard();
-              announce(labels.saved);
-            } catch (error) {
-              console.error("Could not change reservation status.", error);
-              announce(labels.actionFailed, true);
-            }
-          });
-          actions.append(button);
-        });
-      } else if (reservation.status === "confirmed") {
+      if (reservation.status === "confirmed") {
         const button = document.createElement("button");
         button.type = "button";
         button.textContent = labels.cancel;
@@ -264,7 +241,7 @@
           if (!window.confirm(labels.confirmCancel)) return;
           button.disabled = true;
           try {
-            await window.MGH_DATA.setReservationStatus(reservation.reference, "cancelled");
+            await window.MGH_DATA.cancelReservation(reservation.reference);
             await loadDashboard();
             announce(labels.saved);
           } catch (error) {
@@ -364,21 +341,152 @@
     }
   };
 
+  const renderRooms = () => {
+    const list = root.querySelector("[data-admin-room-list]");
+    const select = root.querySelector("[data-promotion-room]");
+    list.replaceChildren();
+    select.replaceChildren();
+    select.add(new Option(isEnglish ? "All rooms" : "Toutes les chambres", ""));
+
+    rooms.forEach((room) => {
+      const name = isEnglish ? room.name_en : room.name_fr;
+      select.add(new Option(name || room.id, room.id));
+
+      const card = document.createElement("article");
+      card.className = "admin-card";
+      const title = document.createElement("h3");
+      title.textContent = name || room.id;
+      const price = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = "0";
+      input.step = "1";
+      input.value = String(room.price_xof ?? 0);
+      price.append(document.createTextNode(isEnglish ? "Price (XOF)" : "Prix (XOF)"), input);
+      const save = document.createElement("button");
+      save.type = "button";
+      save.textContent = isEnglish ? "Save price" : "Enregistrer le prix";
+      save.addEventListener("click", async () => {
+        save.disabled = true;
+        try {
+          await window.MGH_DATA.setRoomPrice(room.id, input.value);
+          await loadDashboard();
+          announce(labels.saved);
+        } catch (error) {
+          console.error("Could not update room price.", error);
+          announce(labels.actionFailed, true);
+        }
+      });
+      card.append(title, price, save);
+      list.append(card);
+    });
+  };
+
+  const resetPromotionEditor = () => {
+    const form = root.querySelector("[data-promotion-editor]");
+    form.reset();
+    form.elements.id.value = "";
+    form.elements.active.checked = true;
+  };
+
+  const renderPromotions = () => {
+    const list = root.querySelector("[data-admin-promotion-list]");
+    list.replaceChildren();
+    promotions.forEach((promotion) => {
+      const card = document.createElement("article");
+      card.className = "admin-card";
+      const title = document.createElement("h3");
+      title.textContent = promotion.name;
+      const scope = promotion.room_id
+        ? (rooms.find((room) => room.id === promotion.room_id)?.name_fr || promotion.room_id)
+        : (isEnglish ? "All rooms" : "Toutes les chambres");
+      const details = document.createElement("p");
+      details.textContent = `${scope} · ${promotion.discount_percent}% · ${formatDate(promotion.start_date)} – ${formatDate(promotion.end_date)} · ${promotion.active ? (isEnglish ? "Active" : "Active") : (isEnglish ? "Inactive" : "Inactive")}`;
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.textContent = labels.edit;
+      editButton.addEventListener("click", () => {
+        const form = root.querySelector("[data-promotion-editor]");
+        form.elements.id.value = promotion.id;
+        form.elements.name.value = promotion.name;
+        form.elements.roomId.value = promotion.room_id || "";
+        form.elements.discountPercent.value = promotion.discount_percent;
+        form.elements.startDate.value = promotion.start_date;
+        form.elements.endDate.value = promotion.end_date;
+        form.elements.active.checked = promotion.active;
+        form.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "button--danger";
+      deleteButton.textContent = labels.remove;
+      deleteButton.addEventListener("click", async () => {
+        if (!window.confirm(isEnglish ? "Delete this promotion?" : "Supprimer cette promotion ?")) return;
+        try {
+          await window.MGH_DATA.deletePromotion(promotion.id);
+          await loadDashboard();
+          announce(labels.saved);
+        } catch (error) {
+          console.error("Could not delete promotion.", error);
+          announce(labels.actionFailed, true);
+        }
+      });
+      card.append(title, details, editButton, deleteButton);
+      list.append(card);
+    });
+  };
+
+  const renderOccupancy = () => {
+    const list = root.querySelector("[data-admin-occupancy-list]");
+    list.replaceChildren();
+    occupiedPeriods.forEach((period) => {
+      const card = document.createElement("article");
+      card.className = "admin-card";
+      const title = document.createElement("h3");
+      title.textContent = getRoomName(period.roomId);
+      const dates = document.createElement("p");
+      dates.textContent = `${formatDate(period.checkIn)} – ${formatDate(period.checkOut)}`;
+      card.append(title, dates);
+      list.append(card);
+    });
+  };
+
   const loadDashboard = async () => {
     statusMessage.textContent = labels.loading;
-    try {
-      [reservations, testimonials] = await Promise.all([
-        window.MGH_DATA.getAdminReservations(),
-        window.MGH_DATA.getAdminTestimonials(),
-      ]);
-      updateStatistics();
-      renderReservations();
-      renderTestimonials();
-      statusMessage.textContent = "";
-    } catch (error) {
-      console.error("Could not load administrator data.", error);
-      announce(labels.loadFailed, true);
-    }
+    const requests = [
+      ["reservations", window.MGH_DATA.getAdminReservations()],
+      ["testimonials", window.MGH_DATA.getAdminTestimonials()],
+      ["rooms", window.MGH_DATA.getAdminRooms()],
+      ["promotions", window.MGH_DATA.getPromotions()],
+      ["occupied", window.MGH_DATA.getOccupiedPeriods()],
+      ["statistics", window.MGH_DATA.getReservationStatistics()],
+    ];
+
+    const results = await Promise.all(requests.map(([, promise]) => promise.catch((error) => ({ __error: error }))));
+    requests.forEach(([name], index) => {
+      const result = results[index];
+      if (result?.__error) {
+        console.error(`Could not load ${name}.`, result.__error);
+        return;
+      }
+      if (name === "reservations") reservations = result;
+      if (name === "testimonials") testimonials = result;
+      if (name === "rooms") rooms = result;
+      if (name === "promotions") promotions = result;
+      if (name === "occupied") occupiedPeriods = result;
+      if (name === "statistics") statistics = result;
+    });
+
+    updateStatistics();
+    renderReservations();
+    renderTestimonials();
+    renderRooms();
+    renderPromotions();
+    renderOccupancy();
+
+    const hasError = results.some((result) => result?.__error);
+    if (hasError) announce(labels.loadFailed, true);
+    else statusMessage.textContent = "";
   };
 
   const showDashboard = async (user) => {
@@ -453,13 +561,43 @@
 
   root.querySelectorAll("[data-admin-view]").forEach((button) => {
     button.addEventListener("click", () => {
-      const showTestimonials = button.dataset.adminView === "testimonials";
-      root.querySelector("[data-admin-reservations]").hidden = showTestimonials;
-      root.querySelector("[data-admin-testimonials]").hidden = !showTestimonials;
+      const view = button.dataset.adminView;
+      ["reservations", "rooms", "promotions", "occupancy", "testimonials"].forEach((name) => {
+        root.querySelector(`[data-admin-${name}]`).hidden = name !== view;
+      });
       root.querySelectorAll("[data-admin-view]").forEach((tab) => {
         tab.setAttribute("aria-pressed", String(tab === button));
       });
     });
+  });
+
+  const promotionEditor = root.querySelector("[data-promotion-editor]");
+  root.querySelector("[data-promotion-reset]").addEventListener("click", resetPromotionEditor);
+  promotionEditor.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!promotionEditor.reportValidity()) return;
+    const values = new FormData(promotionEditor);
+    if (values.get("endDate") < values.get("startDate")) {
+      announce(isEnglish ? "End date must not precede start date." : "La date de fin ne peut précéder la date de début.", true);
+      return;
+    }
+    try {
+      await window.MGH_DATA.savePromotion({
+        id: values.get("id") || null,
+        roomId: values.get("roomId") || null,
+        name: values.get("name").toString(),
+        discountPercent: values.get("discountPercent"),
+        startDate: values.get("startDate"),
+        endDate: values.get("endDate"),
+        active: values.get("active") === "on",
+      });
+      resetPromotionEditor();
+      await loadDashboard();
+      announce(labels.saved);
+    } catch (error) {
+      console.error("Could not save promotion.", error);
+      announce(labels.actionFailed, true);
+    }
   });
 
   [

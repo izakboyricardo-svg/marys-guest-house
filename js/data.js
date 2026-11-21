@@ -104,7 +104,7 @@
       }
 
       const { data: result, error } = await getClient().rpc(
-        "create_pending_reservation",
+        "create_confirmed_reservation",
         {
           p_room_id: data.roomId,
           p_check_in: data.arrivalDate,
@@ -128,7 +128,7 @@
 
       if (
         !result ||
-        result.status !== "pending" ||
+        result.status !== "confirmed" ||
         !result.reference ||
         !Number.isInteger(Number(result.nightly_rate_xof)) ||
         !Number.isInteger(Number(result.total_xof)) ||
@@ -194,14 +194,70 @@
       return Array.isArray(data) ? data : [];
     },
 
-    async setReservationStatus(reservationId, status) {
+    async cancelReservation(reservationId) {
       const { data, error } = await getClient().rpc(
-        "admin_set_reservation_status",
-        { p_reservation_reference: String(reservationId), p_status: status }
+        "admin_cancel_reservation",
+        { p_reference: String(reservationId) }
       );
 
       if (error) throw error;
       return data;
+    },
+
+    async getAdminRooms() {
+      const { data, error } = await getClient()
+        .from("rooms")
+        .select("id,name_fr,name_en,price_xof,capacity,active")
+        .order("id", { ascending: true });
+
+      if (error) throw error;
+      return Array.isArray(data) ? data : [];
+    },
+
+    async setRoomPrice(roomId, priceXof) {
+      const { data, error } = await getClient().rpc("admin_set_room_price", {
+        p_room_id: roomId,
+        p_price_xof: Number(priceXof),
+      });
+      if (error) throw error;
+      return data;
+    },
+
+    async getPromotions() {
+      const { data, error } = await getClient()
+        .from("room_promotions")
+        .select("id,room_id,name,discount_percent,start_date,end_date,active,created_at")
+        .order("start_date", { ascending: true });
+      if (error) throw error;
+      return Array.isArray(data) ? data : [];
+    },
+
+    async savePromotion(promotion) {
+      const { data, error } = await getClient().rpc("admin_save_promotion", {
+        p_id: promotion.id ? Number(promotion.id) : null,
+        p_room_id: promotion.roomId || null,
+        p_name: promotion.name,
+        p_discount_percent: Number(promotion.discountPercent),
+        p_start_date: promotion.startDate,
+        p_end_date: promotion.endDate,
+        p_active: promotion.active,
+      });
+      if (error) throw error;
+      return data;
+    },
+
+    async deletePromotion(promotionId) {
+      const { error } = await getClient().rpc("admin_delete_promotion", {
+        p_id: Number(promotionId),
+      });
+      if (error) throw error;
+      return true;
+    },
+
+    async getReservationStatistics() {
+      const { data, error } = await getClient().rpc("admin_reservation_statistics");
+      if (error) throw error;
+      return data || {};
     },
 
     async getAdminTestimonials() {

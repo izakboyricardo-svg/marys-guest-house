@@ -684,8 +684,8 @@ if (publicTestimonialsList) {
     openButton.setAttribute("aria-expanded", "false");
     status.dataset.state = "success";
     status.textContent = isEnglish
-      ? "Thank you. Your testimonial has been saved and is awaiting approval."
-      : "Merci. Votre témoignage est enregistré et attend sa validation.";
+      ? "Thank you. Your testimonial has been saved and is awaiting moderation."
+      : "Merci. Votre témoignage est enregistré en attente de validation.";
     showToast(status.textContent);
   });
 }

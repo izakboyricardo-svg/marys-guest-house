@@ -2240,6 +2240,56 @@ main > section.about-section {
   justify-content: flex-end;
 }
 
+.admin-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.85rem;
+}
+
+.admin-card {
+  display: grid;
+  align-content: start;
+  gap: 0.65rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+}
+
+.admin-card h3,
+.admin-card p {
+  margin: 0;
+}
+
+.admin-card label {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.admin-card input {
+  min-height: 2.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+}
+
+.admin-card button,
+.admin-editor button {
+  min-height: 2.5rem;
+}
+
+.admin-checkbox {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+
+.admin-checkbox input {
+  width: auto;
+  min-height: auto;
+}
+
 .admin-empty {
   margin: 0;
   color: var(--color-muted);

@@ -26,6 +26,7 @@
         departure: "Départ",
         nights: "Nombre de nuits",
         nightlyRate: "Prix par nuit",
+        promotionNotice: (percent) => `Une promotion de ${percent}% est actuellement applicable aux dates choisies. Le montant définitif sera calculé et confirmé par le serveur lors de la réservation.`,
         total: "Total",
         normalTotal: "Total au tarif normal",
         promotionApplied: "Promotion appliquée",
@@ -73,6 +74,7 @@
         departure: "Check-out",
         nights: "Number of nights",
         nightlyRate: "Price per night",
+        promotionNotice: (percent) => `A ${percent}% promotion is currently applicable to the selected dates. The final amount will be calculated and confirmed by the server when you book.`,
         total: "Total",
         normalTotal: "Total at regular rate",
         promotionApplied: "Promotion applied",
@@ -119,6 +121,7 @@
   };
 
   let currency = getSavedCurrency();
+  const roomRates = new Map();
 
   const saveCurrency = (value) => {
     currency = value;
@@ -235,12 +238,14 @@
     const nights = getNightCount(arrival, departure);
     if (nights <= 0) return null;
 
-    const subtotal = pricing.nightlyRate * nights;
+    const nightlyRate = roomRates.get(roomId) ?? pricing.nightlyRate;
+    const subtotal = nightlyRate * nights;
 
     return {
       room,
       pricing,
       nights,
+      nightlyRate,
       subtotal,
       total: subtotal,
     };
@@ -445,6 +450,7 @@
       const room = config.rooms[roomId];
       const pricing = config.pricing[room.pricingKey];
       let roomRateXof = pricing.nightlyRate;
+      let cardPromotion = null;
 
       let availability = hasValidStay
         ? "checking"
@@ -473,6 +479,13 @@
             : "Choose dates to estimate your stay.";
 
         info.append(estimate);
+
+        if (cardPromotion) {
+          const promotion = document.createElement("p");
+          promotion.className = "room-booking-info__promotion";
+          promotion.textContent = labels.promotionNotice(cardPromotion.discountPercent);
+          info.append(promotion);
+        }
 
         const statusText = document.createElement("p");
         statusText.className = "room-booking-info__availability";
@@ -509,7 +522,7 @@
       document.addEventListener("mgh-currency-change", renderPricing);
       if (!hasValidStay) {
         window.MGH_DATA.getPublicRoomPrice(roomId)
-          .then((priceXof) => { roomRateXof = priceXof; renderPricing(); })
+          .then((priceXof) => { roomRateXof = priceXof; roomRates.set(roomId, priceXof); renderPricing(); })
           .catch((error) => console.error("Could not load the current room price.", error));
       }
 
@@ -555,11 +568,16 @@
       setLinkAvailability(availability);
 
       if (hasValidStay) {
+        window.MGH_DATA.getApplicablePromotion(roomId, arrival, departure)
+          .then((promotion) => { cardPromotion = promotion; renderPricing(); })
+          .catch((error) => console.warn("Could not check the room promotion.", error));
+
         window.MGH_DATA.getAvailability(roomId, arrival, departure)
           .then((result) => {
             availability = result.status;
             if (Number.isInteger(result.nightlyRateXof) && result.nightlyRateXof >= 0) {
               roomRateXof = result.nightlyRateXof;
+              roomRates.set(roomId, result.nightlyRateXof);
             }
             if (Number.isInteger(result.capacity) && result.capacity > 0) {
               room.capacity = result.capacity;
@@ -667,6 +685,7 @@
   const submitButton = form.querySelector("[type='submit']");
   let currentAvailability = null;
   let availabilityRequest = 0;
+  let roomRateRequest = 0;
 
   const fields = {
     room: bookingPage.querySelector("[data-summary-room]"),
@@ -677,6 +696,14 @@
     capacity: bookingPage.querySelector("[data-summary-capacity]"),
     currencyNote: bookingPage.querySelector("[data-currency-note]"),
   };
+  const promotionNotice = document.createElement("p");
+  promotionNotice.className = "booking-promotion-note";
+  promotionNotice.hidden = true;
+  promotionNotice.setAttribute("role", "status");
+  promotionNotice.setAttribute("aria-live", "polite");
+  fields.total.closest("dl").after(promotionNotice);
+  let applicablePromotion = null;
+  let promotionRequest = 0;
 
   const countryName = (country) => isFrench ? country.fr : country.en;
 
@@ -766,6 +793,20 @@
     availabilityStatus.dataset.state = state;
   };
 
+  const refreshPublicRoomRate = async () => {
+    const requestId = ++roomRateRequest;
+    const roomId = roomSelect.value;
+    if (!config.rooms[roomId]) return;
+    try {
+      const priceXof = await window.MGH_DATA.getPublicRoomPrice(roomId);
+      if (requestId !== roomRateRequest || roomId !== roomSelect.value) return;
+      roomRates.set(roomId, priceXof);
+      updateSummary();
+    } catch (error) {
+      console.warn("Could not load the current room price.", error);
+    }
+  };
+
   const updateDateMinimums = () => {
     arrivalField.min = todayString();
     departureField.min = arrivalField.value || todayString();
@@ -810,12 +851,17 @@
     fields.nights.textContent = quote ? String(quote.nights) : "—";
 
     fields.rate.textContent = quote
-      ? `${formatMoney(quote.pricing.nightlyRate)} / ${isFrench ? "nuit" : "night"}`
+      ? `${formatMoney(quote.nightlyRate)} / ${isFrench ? "nuit" : "night"}`
       : "—";
 
     fields.total.textContent = quote
       ? `${quote.pricing.rateType === "from" ? isFrench ? "À partir de " : "From " : ""}${formatMoney(quote.total)}`
       : "—";
+
+    promotionNotice.hidden = !quote || !applicablePromotion;
+    promotionNotice.textContent = quote && applicablePromotion
+      ? labels.promotionNotice(applicablePromotion.discountPercent)
+      : "";
 
     fields.capacity.textContent = selected
       ? selected.capacity
@@ -825,6 +871,37 @@
 
     fields.currencyNote.hidden = currency === "XOF";
     fields.currencyNote.textContent = tr("indicative");
+  };
+
+  const refreshPromotion = async () => {
+    const requestId = ++promotionRequest;
+    applicablePromotion = null;
+    promotionNotice.hidden = true;
+    promotionNotice.textContent = "";
+
+    if (
+      !config.rooms[roomSelect.value] ||
+      !validDate(arrivalField.value) ||
+      !validDate(departureField.value) ||
+      arrivalField.value < todayString() ||
+      departureField.value <= arrivalField.value
+    ) {
+      return;
+    }
+
+    try {
+      const result = await window.MGH_DATA.getApplicablePromotion(
+        roomSelect.value,
+        arrivalField.value,
+        departureField.value
+      );
+      if (requestId !== promotionRequest) return;
+      applicablePromotion = result;
+      updateSummary();
+    } catch (error) {
+      if (requestId !== promotionRequest) return;
+      console.warn("Could not check the promotion for the selected stay.", error);
+    }
   };
 
   const refreshAvailability = async () => {
@@ -857,10 +934,9 @@
 
       currentAvailability = result;
       const selected = config.rooms[roomSelect.value];
-      const pricing = config.pricing[selected.pricingKey];
 
       if (Number.isInteger(result.nightlyRateXof) && result.nightlyRateXof >= 0) {
-        pricing.nightlyRate = result.nightlyRateXof;
+        roomRates.set(roomSelect.value, result.nightlyRateXof);
       }
 
       if (Number.isInteger(result.capacity) && result.capacity > 0) {
@@ -893,7 +969,10 @@
     field.addEventListener("change", updateDateMinimums);
     field.addEventListener("input", updateDateMinimums);
     field.addEventListener("change", refreshAvailability);
+    field.addEventListener("input", refreshPromotion);
+    field.addEventListener("change", refreshPromotion);
   });
+  roomSelect.addEventListener("change", refreshPublicRoomRate);
 
   document.addEventListener("mgh-currency-change", (event) => {
     currency = event.detail.currency;
@@ -1116,7 +1195,7 @@
       country: findCountry().code,
       specialRequests: form.elements.specialRequests.value.trim(),
       currency,
-      nightlyRateXof: quote.pricing.nightlyRate,
+      nightlyRateXof: quote.nightlyRate,
       totalXof: quote.total,
       displayedTotal: formatMoney(quote.total),
       consent: consentField.checked,
@@ -1265,5 +1344,7 @@
 
   roomSelect.value = hasCompleteStay ? requestedRoom : "";
   updateDateMinimums();
+  if (roomSelect.value) refreshPublicRoomRate();
   if (hasCompleteStay) refreshAvailability();
+  if (hasCompleteStay) refreshPromotion();
 })();

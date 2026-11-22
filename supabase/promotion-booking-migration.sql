@@ -78,6 +78,17 @@ begin
     end if;
   end loop;
 
+  if exists (
+    select 1
+      from information_schema.columns c
+     where c.table_schema = 'public'
+       and ((c.table_name = 'rooms' and c.column_name in ('price_xof', 'active'))
+         or (c.table_name = 'reservations' and c.column_name = 'total_xof'))
+       and c.is_nullable <> 'NO'
+  ) then
+    raise exception 'rooms.price_xof, rooms.active and reservations.total_xof must be NOT NULL for the promotion calculation and response to be safe; no function was changed.';
+  end if;
+
   if not exists (
     select 1 from pg_constraint c
     where c.conrelid = 'public.rooms'::regclass
@@ -420,5 +431,72 @@ begin
   );
 end;
 $function$;
+
+-- Expose only the offer applicable to one active room and requested stay.
+-- This lookup is installed in the same transaction as the booking calculation,
+-- so public pages cannot advertise a promotion before the server applies it.
+create or replace function public.get_applicable_promotion(
+  p_room_id text,
+  p_check_in date,
+  p_check_out date
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_promotion record;
+begin
+  if p_room_id is null
+     or p_check_in is null
+     or p_check_out is null
+     or p_check_in < current_date
+     or p_check_out <= p_check_in then
+    raise exception using
+      errcode = '22023',
+      message = 'The promotion lookup dates are invalid.';
+  end if;
+
+  if not exists (
+    select 1 from public.rooms r
+     where r.id = p_room_id and r.active
+  ) then
+    return null;
+  end if;
+
+  select p.discount_percent, p.start_date, p.end_date
+    into v_promotion
+    from public.room_promotions p
+   where p.active
+     and p.discount_percent between 1 and 100
+     and p.start_date <= p.end_date
+     and p.start_date <= p_check_in
+     and p.end_date >= p_check_out - 1
+     and (p.room_id = p_room_id or p.room_id is null)
+   order by case when p.room_id = p_room_id then 0 else 1 end,
+            p.discount_percent desc,
+            p.id asc
+   limit 1;
+
+  if not found then
+    return null;
+  end if;
+
+  return jsonb_build_object(
+    'room_id', p_room_id,
+    'discount_percent', v_promotion.discount_percent,
+    'start_date', v_promotion.start_date,
+    'end_date', v_promotion.end_date
+  );
+end;
+$function$;
+revoke all on function public.get_applicable_promotion(text, date, date)
+  from public, anon, authenticated;
+grant execute on function public.get_applicable_promotion(text, date, date)
+  to anon, authenticated;
+
+notify pgrst, 'reload schema';
 
 commit;

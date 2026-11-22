@@ -274,6 +274,52 @@
       return priceXof;
     },
 
+    async getApplicablePromotion(roomId, checkIn, checkOut) {
+      const isValidDate = (value) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return false;
+        const parsed = new Date(`${value}T00:00:00Z`);
+        return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+      };
+      if (
+        !window.MGH_CONFIG?.rooms?.[roomId] ||
+        !isValidDate(checkIn) ||
+        !isValidDate(checkOut) ||
+        checkOut <= checkIn
+      ) {
+        return null;
+      }
+
+      const { data, error } = await getClient().rpc("get_applicable_promotion", {
+        p_room_id: roomId,
+        p_check_in: checkIn,
+        p_check_out: checkOut,
+      });
+      if (error) throw error;
+      if (data == null) return null;
+
+      const discountPercent = Number(data.discount_percent);
+      const lastNight = new Date(`${checkOut}T00:00:00Z`);
+      lastNight.setUTCDate(lastNight.getUTCDate() - 1);
+      const lastNightDate = lastNight.toISOString().slice(0, 10);
+      if (
+        data.room_id !== roomId ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(data.start_date || "") ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(data.end_date || "") ||
+        !Number.isInteger(discountPercent) ||
+        discountPercent < 1 || discountPercent > 100 ||
+        data.start_date > checkIn || data.end_date < lastNightDate
+      ) {
+        throw new Error("The promotion service returned an invalid response.");
+      }
+
+      return {
+        roomId,
+        discountPercent,
+        startDate: data.start_date,
+        endDate: data.end_date,
+      };
+    },
+
     async setRoomPrice(roomId, priceXof) {
       const { data, error } = await getClient().rpc("admin_set_room_price", {
         p_room_id: roomId,

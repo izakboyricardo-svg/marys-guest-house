@@ -15,6 +15,7 @@
         capacity: "Capacité",
         capacityUnknown: "À confirmer auprès de l’établissement",
         nightly: "nuit",
+        promotionNotice: (percent) => `Une promotion de ${percent}% est actuellement applicable aux dates choisies. Le montant définitif sera calculé et confirmé par le serveur lors de la réservation.`,
         availabilityChecking: "Vérification de la disponibilité…",
         availabilityAvailable: "Disponible pour les dates choisies.",
         availabilityOccupied: "Occupée pour les dates choisies.",
@@ -44,6 +45,7 @@
         capacity: "Capacity",
         capacityUnknown: "Please confirm with the property",
         nightly: "night",
+        promotionNotice: (percent) => `A ${percent}% promotion is currently applicable to the selected dates. The final amount will be calculated and confirmed by the server when you book.`,
         availabilityChecking: "Checking availability…",
         availabilityAvailable: "Available for the selected dates.",
         availabilityOccupied: "Occupied for the selected dates.",
@@ -120,6 +122,33 @@
       : new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
   };
   const pricing = config.pricing[room.pricingKey];
+  const rateElement = page.querySelector("[data-room-rate]");
+  const promotionNotice = document.createElement("p");
+  promotionNotice.className = "room-promotion-note";
+  promotionNotice.hidden = true;
+  promotionNotice.setAttribute("role", "status");
+  promotionNotice.setAttribute("aria-live", "polite");
+  rateElement.after(promotionNotice);
+  let promotionRequest = 0;
+  const refreshPromotion = async () => {
+    const requestId = ++promotionRequest;
+    promotionNotice.hidden = true;
+    promotionNotice.textContent = "";
+    if (arrival.value < todayString || departure.value <= arrival.value) return;
+    try {
+      const promotion = await window.MGH_DATA.getApplicablePromotion(
+        roomId, arrival.value, departure.value
+      );
+      if (requestId !== promotionRequest) return;
+      if (promotion) {
+        promotionNotice.textContent = labels.promotionNotice(promotion.discountPercent);
+        promotionNotice.hidden = false;
+      }
+    } catch (error) {
+      if (requestId !== promotionRequest) return;
+      console.warn("Could not check the room promotion.", error);
+    }
+  };
 
   text("[data-room-title]", name);
   text("[data-room-description]", isFrench ? room.descriptionFr : room.descriptionEn);
@@ -303,6 +332,7 @@
     if (!validStay) {
       availabilityState = null;
       availabilityMessage.textContent = "";
+      refreshPromotion();
       updateBookingLink();
       return;
     }
@@ -310,6 +340,7 @@
     availabilityState = "checking";
     availabilityMessage.textContent = labels.availabilityChecking;
     updateBookingLink();
+    refreshPromotion();
 
     try {
       const result = await window.MGH_DATA.getAvailability(
@@ -355,6 +386,7 @@
   [arrival, departure].forEach((field) => field.addEventListener("input", () => {
     departure.setCustomValidity("");
     updateBookingLink();
+    refreshPromotion();
     checkAvailability();
   }));
   searchForm.addEventListener("submit", (event) => {

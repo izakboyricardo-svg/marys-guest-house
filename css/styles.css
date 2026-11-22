@@ -1,17 +1,24 @@
 :root {
-  color-scheme: dark;
-  --color-forest: #173b57;
-  --color-forest-deep: #102a43;
-  --color-sage: #496b84;
-  --color-ivory: #0b1f33;
-  --color-white: #f5f7fa;
-  --color-champagne: #c6a15b;
-  --color-charcoal: #f5f7fa;
-  --color-muted: #c5d0dc;
-  --color-border: #29445d;
-  --color-surface: #102a43;
-  --shadow-soft: 0 12px 32px rgb(0 0 0 / 20%);
-  --shadow-card: 0 8px 24px rgb(0 0 0 / 16%);
+  color-scheme: light;
+  --color-navy: #0b2d5b;
+  --color-blue: #2563eb;
+  --color-blue-light: #e0f2fe;
+  --color-red: #dc2626;
+  --color-coral: #f87171;
+  --color-beige: #f8fafc;
+  --color-charcoal: #1f2937;
+  /* Legacy semantic aliases retained for existing components. */
+  --color-forest: var(--color-navy);
+  --color-forest-deep: var(--color-navy);
+  --color-sage: var(--color-blue);
+  --color-ivory: var(--color-beige);
+  --color-white: var(--color-beige);
+  --color-champagne: var(--color-red);
+  --color-muted: var(--color-charcoal);
+  --color-border: var(--color-blue-light);
+  --color-surface: var(--color-beige);
+  --shadow-soft: 0 12px 32px rgb(15 23 42 / 10%);
+  --shadow-card: 0 8px 24px rgb(15 23 42 / 8%);
   --radius-small: 0.5rem;
   --radius-medium: 1rem;
   --radius-large: 1.5rem;
@@ -59,7 +66,7 @@ a {
 }
 
 a:hover {
-  color: #e1c88f;
+  color: #f87171;
 }
 
 a:focus-visible {
@@ -97,8 +104,8 @@ header {
   justify-content: space-between;
   gap: 0.8rem 2rem;
   padding: 0.8rem max(var(--page-gutter), calc((100vw - var(--content-width)) / 2));
-  border-bottom: 1px solid rgb(197 208 220 / 16%);
-  background: rgb(11 31 51 / 96%);
+  border-bottom: 1px solid rgb(224 242 254 / 80%);
+  background: rgb(11 45 91 / 96%);
   box-shadow: 0 3px 16px rgb(0 0 0 / 14%);
   backdrop-filter: blur(12px);
 }
@@ -146,7 +153,7 @@ header nav a:hover,
 header nav a[aria-current="page"],
 footer nav a:hover {
   color: var(--color-champagne);
-  background: rgb(198 161 91 / 14%);
+  background: rgb(220 38 38 / 14%);
 }
 
 header > a:last-child {
@@ -765,7 +772,7 @@ footer > p a {
 
 footer > p:nth-last-child(2) a:hover,
 footer > p a:hover {
-  color: #e1c88f;
+  color: #f87171;
   text-decoration: underline;
 }
 
@@ -1485,7 +1492,7 @@ main > section.hero {
   border: 0;
   border-radius: 0;
   background:
-    linear-gradient(90deg, rgb(11 31 51 / 90%) 0%, rgb(11 31 51 / 74%) 48%, rgb(11 31 51 / 34%) 100%),
+    linear-gradient(90deg, rgb(11 45 91 / 90%) 0%, rgb(11 45 91 / 74%) 48%, rgb(11 45 91 / 34%) 100%),
     url("../assets/images/chambre-lit-bureau-06.jpg") center 55% / cover no-repeat;
   box-shadow: none;
 }
@@ -1500,7 +1507,7 @@ main > section.hero .hero__content {
 
 main > section.hero .hero__eyebrow {
   margin-bottom: 0.8rem;
-  color: #e1c88f;
+  color: #f87171;
   font-size: 0.82rem;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -1566,9 +1573,9 @@ main > section.hero .hero__content > p:not(.hero__eyebrow) {
 }
 
 .hero__actions a:first-child:hover {
-  border-color: #d8ba78;
+  border-color: #f87171;
   color: var(--color-forest-deep);
-  background: #d8ba78;
+  background: #f87171;
 }
 
 .about-section {
@@ -1591,7 +1598,7 @@ main > section.about-section {
 #testimonials {
   width: 100%;
   padding-inline: max(var(--page-gutter), calc((100vw - var(--content-width)) / 2));
-  background: linear-gradient(135deg, rgb(16 42 67 / 88%), rgb(23 59 87 / 54%));
+  background: linear-gradient(135deg, rgb(11 45 91 / 88%), rgb(37 99 235 / 54%));
 }
 
 #testimonials > .eyebrow {
@@ -1693,7 +1700,7 @@ main > section.about-section {
 }
 
 .testimonial-open-button:hover {
-  background: #d8ba78;
+  background: #f87171;
 }
 
 .testimonial-open-button:focus-visible,
@@ -1980,8 +1987,8 @@ main > section.about-section {
 
 .admin-status-badge--confirmed,
 .admin-status-badge--approved {
-  border-color: #6f9c82;
-  color: #b7dfc7;
+  border-color: #2563eb;
+  color: #e0f2fe;
 }
 
 .admin-status-badge--pending {
@@ -1991,8 +1998,8 @@ main > section.about-section {
 
 .admin-status-badge--rejected,
 .admin-status-badge--cancelled {
-  border-color: #b65c57;
-  color: #ffd9d6;
+  border-color: #dc2626;
+  color: #f8fafc;
 }
 
 .admin-editor {
@@ -2193,7 +2200,7 @@ main > section.about-section {
 
 .testimonial-form button:hover,
 .testimonial-admin-card__actions button:hover {
-  background: #d8ba78;
+  background: #f87171;
 }
 
 .testimonial-form .button--secondary,
@@ -2208,12 +2215,12 @@ main > section.about-section {
 }
 
 .testimonial-admin-card__actions .button--danger {
-  border-color: #b65c57;
-  color: #ffd9d6;
+  border-color: #dc2626;
+  color: #f8fafc;
 }
 
 .testimonial-admin-card__actions .button--danger:hover {
-  background: #512f37;
+  background: #0b2d5b;
 }
 
 .testimonial-admin-list {
@@ -2529,7 +2536,7 @@ main > section[aria-labelledby="restaurant-heading"] > ul > li > p {
     min-height: max(34rem, calc(82svh - 4.5rem));
     padding-block: 3.5rem;
     background-image:
-      linear-gradient(90deg, rgb(11 31 51 / 90%) 0%, rgb(11 31 51 / 78%) 100%),
+      linear-gradient(90deg, rgb(11 45 91 / 90%) 0%, rgb(11 45 91 / 78%) 100%),
       url("../assets/images/chambre-lit-bureau-06.jpg");
   }
 
@@ -2678,8 +2685,8 @@ main > section[aria-labelledby="restaurant-heading"] > ul > li > p {
 
 #reservation-request .reservation-form__actions button:hover {
   transform: translateY(-2px);
-  border-color: #d8ba78;
-  background: #d8ba78;
+  border-color: #f87171;
+  background: #f87171;
 }
 
 @media (max-width: 35rem) {
@@ -2880,16 +2887,16 @@ main > section[aria-labelledby="restaurant-heading"] > ul > li > p {
   padding: 0.8rem 1rem;
   border-left: 3px solid var(--color-champagne);
   color: var(--color-white);
-  background: rgb(198 161 91 / 12%);
+  background: rgb(220 38 38 / 12%);
 }
 
 .booking-status[data-state="error"] {
-  border-left-color: #b65c57;
-  background: rgb(182 92 87 / 12%);
+  border-left-color: #dc2626;
+  background: rgb(220 38 38 / 12%);
 }
 
 .booking-status[data-state="success"] {
-  border-left-color: #73ad83;
+  border-left-color: #2563eb;
 }
 
 .booking-status:empty {
@@ -2959,5 +2966,510 @@ main > section[aria-labelledby="restaurant-heading"] > ul > li > p {
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+
+/* Mary's Guest House refreshed visual system, shared by the French and English pages. */
+html,
+body {
+  color-scheme: light;
+  color: var(--color-charcoal);
+  background: var(--color-beige);
+}
+
+a {
+  color: var(--color-blue);
+  text-decoration-thickness: 0.06em;
+}
+
+a:hover {
+  color: var(--color-navy);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 3px;
+}
+
+header {
+  border-bottom-color: var(--color-border);
+  background: rgb(248 250 252 / 96%);
+  box-shadow: 0 3px 18px rgb(15 23 42 / 8%);
+}
+
+header > a:first-child,
+header nav a,
+main > section h1,
+main > section h2,
+main > section h3,
+main > section:not(.hero) h1,
+main > section:not(.hero) h2,
+main > section:not(.hero) h3,
+.room-detail__booking h2,
+.admin-intro h1,
+.admin-editor h2,
+.admin-editor h3,
+.admin-list-heading h2,
+.admin-section-heading h2,
+.admin-detail-dialog h2,
+.testimonial-card__author,
+.testimonial-admin-card__details h3,
+.booking-summary__title,
+.booking-summary dd {
+  color: var(--color-navy);
+}
+
+header nav a:hover,
+header nav a[aria-current="page"] {
+  color: var(--color-navy);
+  background: var(--color-blue-light);
+}
+
+header > a:last-child,
+.admin-secondary-button,
+.admin-tabs button,
+.admin-row-actions button,
+.room-detail__booking button,
+.room-lightbox button,
+.gallery-filters button,
+.cookie-banner button,
+.testimonial-form button,
+.testimonial-admin-card__actions button,
+.admin-card button {
+  min-height: 2.8rem;
+  border: 1px solid var(--color-blue);
+  border-radius: 0.65rem;
+  color: var(--color-navy);
+  background: var(--color-beige);
+  font-weight: 700;
+  text-decoration: none;
+  transition: color var(--transition-fast), background-color var(--transition-fast),
+    border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+
+button:hover:not(:disabled),
+.admin-secondary-button:hover,
+.admin-tabs button:hover,
+.admin-row-actions button:hover,
+.room-detail__booking button:hover,
+.room-lightbox button:hover,
+.gallery-filters button:hover,
+.cookie-banner button:hover,
+.testimonial-form button:hover,
+.testimonial-admin-card__actions button:hover,
+.admin-card button:hover {
+  border-color: var(--color-blue);
+  color: var(--color-navy);
+  background: var(--color-blue-light);
+}
+
+button {
+  min-height: 2.8rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--color-blue);
+  border-radius: 0.65rem;
+  color: var(--color-navy);
+  background: var(--color-beige);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--transition-fast), background-color var(--transition-fast),
+    border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+
+button:disabled,
+button[aria-disabled="true"],
+[aria-busy="true"] {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.hero__actions a,
+.room-cta,
+.contact__action > a,
+.room-details-cta,
+.room-detail__booking > .button,
+.room-booking-bar a,
+.booking-page .reservation-form__actions button,
+#reservation-request .reservation-form__actions button,
+.testimonial-open-button,
+.testimonial-form button:not(.button--secondary),
+.admin-tabs button[aria-pressed="true"],
+.gallery-filters button[aria-pressed="true"],
+.cookie-banner button:first-child {
+  border-color: var(--color-red);
+  color: var(--color-beige);
+  background: var(--color-red);
+  box-shadow: 0 6px 16px rgb(220 38 38 / 16%);
+}
+
+.room-details-cta {
+  display: inline-flex;
+  min-height: 2.9rem;
+  align-items: center;
+  justify-content: center;
+  margin: 0.35rem;
+  padding: 0.65rem 0.95rem;
+  border: 1px solid var(--color-blue);
+  border-radius: 0.65rem;
+  color: var(--color-blue);
+  background: var(--color-beige);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.room-details-cta:hover {
+  border-color: var(--color-blue);
+  color: var(--color-navy);
+  background: var(--color-blue-light);
+}
+
+.hero__actions a:first-child,
+.hero__actions a:first-child:hover,
+.room-cta:hover,
+.contact__action > a:hover,
+.room-detail__booking > .button:hover,
+.room-booking-bar a:hover,
+.booking-page .reservation-form__actions button:hover,
+#reservation-request .reservation-form__actions button:hover,
+.testimonial-open-button:hover,
+.testimonial-form button:not(.button--secondary):hover,
+.admin-tabs button[aria-pressed="true"]:hover,
+.gallery-filters button[aria-pressed="true"]:hover,
+.cookie-banner button:first-child:hover {
+  border-color: var(--color-coral);
+  color: var(--color-beige);
+  background: var(--color-coral);
+}
+
+.room-card,
+.room-card-grid > li,
+.testimonial-card,
+.testimonial-invite,
+.testimonial-submission-panel,
+.admin-editor,
+.admin-stats article,
+.admin-card,
+.testimonial-admin-card,
+.contact__action,
+.room-detail,
+.room-detail__booking,
+.booking-summary-card,
+.booking-form-panel,
+.booking-confirmation,
+.booking-selection,
+.room-booking-info,
+.room-occupied-periods,
+.room-price,
+.admin-notice,
+.admin-detail-dialog {
+  border-color: var(--color-border);
+  color: var(--color-charcoal);
+  background: var(--color-beige);
+  box-shadow: var(--shadow-card);
+}
+
+main > section p,
+.admin-intro > p:last-child,
+.admin-list-heading > p,
+.admin-toolbar p,
+.admin-stats h2,
+.admin-section-heading .eyebrow,
+.admin-filters label,
+.admin-editor label,
+.admin-section-heading > label,
+.testimonial-card__date,
+.testimonial-admin-card__details p,
+.admin-empty,
+.room-booking-info p,
+.booking-summary dt,
+.booking-summary-card > p,
+.booking-selection > p,
+.room-detail__booking label,
+.room-detail__booking p,
+#reservation-request .reservation-form label,
+.booking-page .reservation-form__field label,
+.testimonial-form label {
+  color: var(--color-charcoal);
+}
+
+.admin-filters input,
+.admin-filters select,
+.admin-section-heading select,
+.admin-editor input,
+.admin-editor select,
+.admin-editor textarea,
+.admin-card input,
+.testimonial-form input,
+.testimonial-form select,
+.testimonial-form textarea,
+.room-detail__booking input,
+.booking-page input:not([type="checkbox"]),
+.booking-page select,
+.booking-page textarea,
+#reservation-request .reservation-form input:not([type="checkbox"]),
+#reservation-request .reservation-form select,
+#reservation-request .reservation-form textarea,
+.currency-picker select,
+.admin-detail-dialog input,
+.admin-detail-dialog select,
+.admin-detail-dialog textarea {
+  min-height: 2.9rem;
+  border: 1px solid var(--color-blue-light);
+  border-radius: 0.6rem;
+  color: var(--color-charcoal);
+  background: var(--color-beige);
+  font: inherit;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-charcoal);
+  opacity: 1;
+}
+
+.room-card,
+.room-card__image,
+.room-detail__main-image,
+.room-gallery__item,
+.testimonial-card,
+.admin-table-wrap,
+.booking-summary-card,
+.booking-form-panel,
+.booking-confirmation {
+  border-radius: var(--radius-medium);
+}
+
+.room-card__image,
+.room-detail__main-image {
+  object-fit: cover;
+}
+
+main > section[aria-labelledby="titre-chambres"] > ul > li > img,
+main > section[aria-labelledby="rooms-heading"] > ul > li > img {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.room-price,
+.room-booking-info__rate,
+.room-booking-info__total,
+.room-booking-info__promotion,
+.booking-promotion-note,
+.booking-summary__total dd,
+.admin-stat-value {
+  color: var(--color-red);
+}
+
+.room-booking-info__promotion,
+.booking-promotion-note {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid rgb(220 38 38 / 24%);
+  border-radius: 0.65rem;
+  color: var(--color-red);
+  background: rgb(248 113 113 / 12%);
+}
+
+.room-amenities li,
+main > section[aria-labelledby="amenities-heading"] > ul li {
+  border: 1px solid var(--color-blue-light);
+  border-radius: 0.65rem;
+  color: var(--color-navy);
+  background: var(--color-blue-light);
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+  border-color: var(--color-border);
+  background: var(--color-beige);
+}
+
+.admin-table {
+  color: var(--color-charcoal);
+}
+
+.admin-table th {
+  color: var(--color-navy);
+  background: var(--color-blue-light);
+}
+
+.admin-table td {
+  border-bottom-color: var(--color-border);
+}
+
+.admin-row-actions button {
+  min-width: 2.8rem;
+  min-height: 2.75rem;
+}
+
+.admin-row-actions button:last-child:not(:only-child) {
+  border-color: var(--color-red);
+  color: var(--color-red);
+}
+
+.admin-row-actions button:last-child:not(:only-child):hover {
+  color: var(--color-beige);
+  background: var(--color-red);
+}
+
+.admin-card > button,
+.admin-editor > button {
+  border-color: var(--color-red);
+  color: var(--color-beige);
+  background: var(--color-red);
+}
+
+.admin-card > button:hover,
+.admin-editor > button:hover {
+  border-color: var(--color-coral);
+  color: var(--color-beige);
+  background: var(--color-coral);
+}
+
+.admin-row-actions .button--danger,
+.testimonial-admin-card__actions .button--danger {
+  border-color: var(--color-red);
+  color: var(--color-red);
+  background: var(--color-beige);
+}
+
+.admin-row-actions .button--danger:hover,
+.testimonial-admin-card__actions .button--danger:hover {
+  color: var(--color-beige);
+  background: var(--color-red);
+}
+
+.admin-status-badge--confirmed,
+.admin-status-badge--approved {
+  border-color: var(--color-blue);
+  color: var(--color-navy);
+  background: var(--color-blue-light);
+}
+
+.admin-status-badge--pending {
+  border-color: var(--color-coral);
+  color: var(--color-red);
+  background: var(--color-blue-light);
+}
+
+.admin-status-badge--rejected,
+.admin-status-badge--cancelled {
+  border-color: var(--color-red);
+  color: var(--color-red);
+  background: var(--color-blue-light);
+}
+
+.booking-status,
+.booking-currency-note {
+  border-left-color: var(--color-blue);
+  color: var(--color-navy);
+  background: var(--color-blue-light);
+}
+
+.booking-status[data-state="error"] {
+  border-left-color: var(--color-red);
+  color: var(--color-red);
+  background: var(--color-blue-light);
+}
+
+.booking-status[data-state="success"] {
+  border-left-color: var(--color-blue);
+  color: var(--color-navy);
+  background: var(--color-blue-light);
+}
+
+.admin-login-preview {
+  border-color: var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-beige);
+  box-shadow: var(--shadow-card);
+}
+
+.admin-login-preview h2,
+.admin-login-preview label {
+  color: var(--color-navy);
+}
+
+.admin-login-preview input {
+  min-height: 2.9rem;
+  border-color: var(--color-border);
+  border-radius: 0.6rem;
+  color: var(--color-charcoal);
+  background: var(--color-beige);
+}
+
+.admin-login-preview button {
+  min-height: 2.9rem;
+  border-color: var(--color-red);
+  border-radius: 0.65rem;
+  color: var(--color-beige);
+  background: var(--color-red);
+  font-weight: 700;
+}
+
+.admin-login-preview button:hover {
+  border-color: var(--color-coral);
+  background: var(--color-coral);
+}
+
+.admin-detail-dialog::backdrop,
+.room-lightbox::backdrop {
+  background: rgb(11 45 91 / 65%);
+}
+
+footer {
+  color: #e0f2fe;
+  background: var(--color-navy);
+}
+
+footer a,
+footer > p:first-child,
+footer nav a,
+footer > p a {
+  color: var(--color-beige);
+}
+
+.mgh-toast {
+  border-color: var(--color-blue);
+  color: var(--color-navy);
+  background: var(--color-beige);
+}
+
+@media (max-width: 48rem) {
+  header.mobile-nav-ready .mobile-nav-toggle {
+    border-color: var(--color-blue);
+    color: var(--color-navy);
+    background: var(--color-blue-light);
+  }
+
+  header.mobile-nav-ready .mobile-nav-toggle:hover {
+    border-color: var(--color-blue);
+    color: var(--color-navy);
+    background: var(--color-beige);
+  }
+
+  .testimonial-form,
+  .testimonial-admin-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .testimonial-admin-card {
+    display: grid;
+  }
+
+  .testimonial-admin-card__actions {
+    justify-content: flex-start;
+  }
+
+  .admin-row-actions button,
+  .testimonial-admin-card__actions button,
+  .admin-tabs button {
+    min-height: 2.9rem;
   }
 }

@@ -12,7 +12,7 @@ styleElement.textContent = `
     @keyframes mgh-spin { to { transform: rotate(360deg); } }
     @keyframes mgh-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   }
-  .mgh-toast { position: fixed; z-index: 1100; right: 1rem; bottom: 1rem; max-width: min(28rem, calc(100vw - 2rem)); padding: .85rem 1rem; border: 1px solid currentColor; border-radius: .5rem; color: #f5f7fa; background: #102a43; box-shadow: 0 8px 24px rgb(0 0 0 / 24%); }
+  .mgh-toast { position: fixed; z-index: 1100; right: 1rem; bottom: 1rem; max-width: min(28rem, calc(100vw - 2rem)); padding: .85rem 1rem; border: 1px solid #2563eb; border-radius: .5rem; color: #0b2d5b; background: var(--color-beige); box-shadow: 0 8px 24px rgb(15 23 42 / 12%); }
   @media (prefers-reduced-motion: reduce) { .mgh-reveal { opacity: 1 !important; transform: none !important; } }
 `;
 document.head.append(styleElement);

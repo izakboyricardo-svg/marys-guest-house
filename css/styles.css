@@ -4293,11 +4293,31 @@ footer > p a {
   min-width: 0;
   flex-direction: column;
   align-items: stretch;
+  padding: 0;
   overflow: hidden;
   border: 1px solid #e2e8f0;
   border-radius: 1rem;
   background: #fff;
   box-shadow: 0 8px 24px rgb(15 23 42 / 8%);
+}
+
+.room-card-grid > li > .room-card__media {
+  width: 100%;
+  margin: 0;
+  aspect-ratio: 4 / 3;
+  border-radius: 1rem 1rem 0 0;
+}
+
+.room-card-grid > li > .room-card__media > img,
+main > section[aria-labelledby="titre-chambres"] > ul.room-card-grid > li > .room-card__media > img,
+main > section[aria-labelledby="rooms-heading"] > ul.room-card-grid > li > .room-card__media > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: inherit;
+  object-fit: cover;
+  object-position: center;
 }
 
 .room-card-grid > li > img {
@@ -4405,6 +4425,112 @@ footer > p a {
   }
 }
 
+@media (max-width: 30rem) {
+  body.admin-shell:has([data-admin-dashboard]:not([hidden])) {
+    min-width: 0;
+  }
+
+  .admin-shell [data-admin-dashboard]:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-shell .admin-toolbar,
+  .admin-shell [data-admin-status],
+  .admin-shell .admin-stats,
+  .admin-shell .admin-content,
+  .admin-shell .admin-tabs {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .admin-shell .admin-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+    padding: 0.65rem;
+  }
+
+  .admin-shell .admin-tabs [data-admin-refresh] {
+    margin: 0;
+  }
+
+  .admin-shell .admin-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell .admin-content {
+    padding: 1rem;
+  }
+
+  .admin-shell .admin-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-shell .admin-section-heading {
+    align-items: stretch;
+  }
+
+  .admin-shell .admin-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-shell .admin-filters label,
+  .admin-shell .admin-filters input,
+  .admin-shell .admin-filters select,
+  .admin-shell .admin-section-heading > label,
+  .admin-shell .admin-section-heading select,
+  .admin-shell .admin-editor,
+  .admin-shell .admin-editor input,
+  .admin-shell .admin-editor select,
+  .admin-shell .admin-editor textarea {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-shell .admin-editor {
+    padding: 0.9rem;
+  }
+
+  .admin-shell .testimonial-form__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell .testimonial-form__actions button {
+    min-width: 0;
+    padding-inline: 0.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-shell .admin-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-shell .admin-table {
+    min-width: 56rem;
+  }
+
+  .admin-shell .admin-stats article {
+    padding: 0.8rem;
+  }
+
+  .admin-shell .admin-stats h2 {
+    font-size: 0.78rem;
+  }
+
+  .admin-shell .admin-stats p {
+    font-size: clamp(1.05rem, 6vw, 1.4rem);
+  }
+
+  .admin-shell .admin-row-actions {
+    min-width: 8rem;
+  }
+}
+
 @media (max-width: 24rem) {
   .admin-shell .admin-page {
     width: min(100% - 1rem, 96rem);
@@ -4451,5 +4577,33 @@ body.admin-shell > main.admin-page:has([data-admin-dashboard]:not([hidden])) {
 @media (max-width: 24rem) {
   body.admin-shell > main.admin-page:has([data-admin-dashboard]:not([hidden])) {
     width: min(100% - 1rem, 96rem);
+  }
+}
+
+/* The facilities page contains the four shared room amenities. */
+.site-page > section:first-of-type > ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-page > section:first-of-type > ul > li {
+  min-width: 0;
+  padding: 0.85rem 0.65rem;
+  border: 1px solid #bfdbfe;
+  border-radius: 0.75rem;
+  color: #0b2d5b;
+  background: #e0f2fe;
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 48rem) {
+  .site-page > section:first-of-type > ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

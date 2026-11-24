@@ -235,6 +235,12 @@
     ].join("-");
   };
 
+  const tomorrowString = () => {
+    const tomorrow = new Date(`${todayString()}T00:00:00Z`);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+    return tomorrow.toISOString().slice(0, 10);
+  };
+
   const priceFor = (roomId, arrival, departure) => {
     const room = config.rooms[roomId];
     const pricing = room && config.pricing[room.pricingKey];
@@ -472,6 +478,7 @@
       const pricing = config.pricing[room.pricingKey];
       let roomRateXof = pricing.nightlyRate;
       let cardPromotionQuote = null;
+      let currentPromotionPercent = 0;
       const promotionBadge = card.querySelector(".room-card__promotion-badge");
 
       const reviewSummary = document.createElement("p");
@@ -529,7 +536,12 @@
               ? "Choisissez des dates pour estimer le séjour."
               : "Choose dates to estimate your stay.";
           info.append(estimate);
-          promotionBadge.hidden = true;
+          if (!hasValidStay && currentPromotionPercent > 0) {
+            promotionBadge.textContent = labels.promotionBadge(currentPromotionPercent);
+            promotionBadge.hidden = false;
+          } else {
+            promotionBadge.hidden = true;
+          }
         }
 
         const statusText = document.createElement("p");
@@ -569,6 +581,13 @@
         window.MGH_DATA.getPublicRoomPrice(roomId)
           .then((priceXof) => { roomRateXof = priceXof; roomRates.set(roomId, priceXof); renderPricing(); })
           .catch((error) => console.error("Could not load the current room price.", error));
+
+        window.MGH_DATA.getApplicablePromotion(roomId, todayString(), tomorrowString())
+          .then((promotion) => {
+            currentPromotionPercent = promotion?.discountPercent || 0;
+            renderPricing();
+          })
+          .catch((error) => console.warn("Could not check the current room promotion badge.", error));
       }
 
       const bookingUrl = new URL(
@@ -680,6 +699,7 @@
 
         let roomRateXof = null;
         let quote = null;
+        let currentPromotionPercent = 0;
         let requestId = 0;
         let availability = "unverified";
         let availabilityRequest = 0;
@@ -716,7 +736,12 @@
             badge.textContent = labels.promotionBadge(quote.promotionPercent);
             badge.hidden = false;
           } else {
-            badge.hidden = true;
+            if (!validStay && currentPromotionPercent > 0) {
+              badge.textContent = labels.promotionBadge(currentPromotionPercent);
+              badge.hidden = false;
+            } else {
+              badge.hidden = true;
+            }
             const note = document.createElement("p");
             note.className = "room-booking-info__total";
             note.textContent = validStay
@@ -782,6 +807,20 @@
           render();
         };
 
+        const updateCurrentPromotionBadge = async () => {
+          try {
+            const promotion = await window.MGH_DATA.getApplicablePromotion(
+              roomId,
+              todayString(),
+              tomorrowString()
+            );
+            currentPromotionPercent = promotion?.discountPercent || 0;
+            render();
+          } catch (error) {
+            console.warn("Could not check the current room promotion badge.", error);
+          }
+        };
+
         const updateAvailability = async () => {
           const thisRequest = ++availabilityRequest;
           const { arrival, departure } = selectedDates();
@@ -810,7 +849,7 @@
           render();
         };
 
-        return { updateQuote, updateAvailability };
+        return { updateQuote, updateAvailability, updateCurrentPromotionBadge };
       }).filter(Boolean);
 
       const initial = new URLSearchParams(location.search);
@@ -827,6 +866,7 @@
       cards.forEach((card) => {
         card.updateQuote();
         card.updateAvailability();
+        card.updateCurrentPromotionBadge();
       });
     };
 

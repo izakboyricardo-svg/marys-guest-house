@@ -927,6 +927,311 @@ footer > p:last-child {
   }
 }
 
+/* Premium sign-in treatment; authentication and dashboard data flow remain untouched. */
+body.admin-shell {
+  min-width: 320px;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  background:
+    radial-gradient(ellipse at 12% 12%, rgb(37 99 235 / 30%), transparent 42%),
+    radial-gradient(ellipse at 88% 78%, rgb(248 113 113 / 12%), transparent 36%),
+    linear-gradient(140deg, #0b2d5b 0%, #0b2d5b 52%, #2563eb 145%);
+}
+
+body.admin-shell > header.admin-header {
+  position: relative;
+  top: auto;
+  flex: 0 0 auto;
+  border-bottom: 1px solid rgb(224 242 254 / 20%);
+  background: rgb(11 45 91 / 62%);
+  box-shadow: 0 8px 28px rgb(11 45 91 / 18%);
+}
+
+body.admin-shell > header.admin-header > a:first-child,
+body.admin-shell > header.admin-header nav a {
+  color: var(--color-beige);
+}
+
+body.admin-shell > header.admin-header > a:not(:first-child) {
+  border: 1px solid rgb(224 242 254 / 38%);
+  color: var(--color-beige);
+  background: rgb(224 242 254 / 8%);
+}
+
+body.admin-shell > header.admin-header > a:not(:first-child):hover {
+  border-color: var(--color-blue-light);
+  color: var(--color-beige);
+  background: rgb(37 99 235 / 35%);
+}
+
+body.admin-shell > main.admin-page {
+  position: relative;
+  flex: 1 0 auto;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: clamp(2rem, 5vh, 4rem) var(--page-gutter);
+  overflow: visible;
+}
+
+body.admin-shell .admin-intro,
+body.admin-shell .admin-login-preview {
+  width: min(100%, 34rem);
+  margin: 0;
+}
+
+body.admin-shell .admin-intro {
+  position: absolute;
+  top: clamp(0.75rem, 2.5vh, 1.75rem);
+  right: var(--page-gutter);
+  left: var(--page-gutter);
+  width: min(100% - 2 * var(--page-gutter), 34rem);
+  margin-inline: auto;
+  text-align: center;
+  animation: admin-login-rise 650ms ease both;
+}
+
+body.admin-shell .admin-intro .eyebrow {
+  color: var(--color-blue-light);
+  letter-spacing: 0.2em;
+}
+
+body.admin-shell .admin-intro h1 {
+  margin-bottom: 0.5rem;
+  color: var(--color-beige);
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  text-shadow: 0 0 32px rgb(37 99 235 / 38%);
+}
+
+body.admin-shell .admin-intro > p:last-child {
+  margin-inline: auto;
+  color: rgb(224 242 254 / 88%);
+}
+
+body.admin-shell .admin-login-preview {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(1.35rem, 5vw, 2.4rem);
+  overflow: hidden;
+  border: 1px solid rgb(224 242 254 / 44%);
+  border-radius: 1.35rem;
+  color: var(--color-beige);
+  background: linear-gradient(145deg, rgb(224 242 254 / 16%), rgb(11 45 91 / 48%));
+  box-shadow:
+    0 24px 70px rgb(11 45 91 / 34%),
+    0 0 34px rgb(37 99 235 / 18%),
+    inset 0 1px 0 rgb(224 242 254 / 25%);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  animation: admin-login-rise 750ms 90ms ease both;
+}
+
+body.admin-shell .admin-login-preview::before {
+  position: absolute;
+  z-index: -1;
+  top: -7rem;
+  right: -6rem;
+  width: 15rem;
+  height: 15rem;
+  border-radius: 50%;
+  background: rgb(37 99 235 / 24%);
+  filter: blur(48px);
+  content: "";
+  pointer-events: none;
+}
+
+body.admin-shell .admin-login-preview h2 {
+  margin: 0 0 0.35rem;
+  color: var(--color-beige);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.6rem, 4vw, 2rem);
+  letter-spacing: -0.02em;
+}
+
+body.admin-shell .admin-login-description {
+  margin: 0 0 1.35rem;
+  color: rgb(224 242 254 / 86%);
+}
+
+body.admin-shell .admin-login-preview form {
+  max-width: none;
+  gap: 0.55rem;
+}
+
+body.admin-shell .admin-login-preview form > label {
+  margin-top: 0.35rem;
+  color: var(--color-blue-light);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+body.admin-shell .admin-login-preview input {
+  width: 100%;
+  min-height: 3.15rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid rgb(224 242 254 / 42%);
+  border-radius: 0.7rem;
+  outline: 0;
+  color: var(--color-beige);
+  background: rgb(11 45 91 / 42%);
+  box-shadow: inset 0 1px 3px rgb(11 45 91 / 16%);
+  transition: border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+}
+
+body.admin-shell .admin-login-preview input:focus-visible {
+  border-color: var(--color-blue-light);
+  outline: 0;
+  background: rgb(11 45 91 / 62%);
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 32%), 0 0 22px rgb(37 99 235 / 25%);
+}
+
+body.admin-shell .admin-password-field {
+  position: relative;
+  width: 100%;
+}
+
+body.admin-shell .admin-password-field input {
+  padding-right: 3.6rem;
+}
+
+body.admin-shell .admin-login-preview .admin-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.45rem;
+  display: grid;
+  width: 2.45rem;
+  min-width: 2.45rem;
+  min-height: 2.45rem;
+  place-items: center;
+  padding: 0.45rem;
+  transform: translateY(-50%);
+  border: 1px solid transparent;
+  border-radius: 0.55rem;
+  color: var(--color-blue-light);
+  background: transparent;
+}
+
+body.admin-shell .admin-password-toggle:hover {
+  border-color: rgb(224 242 254 / 32%);
+  color: var(--color-beige);
+  background: rgb(37 99 235 / 25%);
+}
+
+.admin-password-toggle svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.admin-password-toggle [hidden] {
+  display: none;
+}
+
+body.admin-shell .admin-login-preview form > button[type="submit"] {
+  min-height: 3.15rem;
+  margin-top: 0.75rem;
+  border: 1px solid var(--color-red);
+  border-radius: 0.7rem;
+  color: var(--color-beige);
+  background: linear-gradient(110deg, var(--color-red), var(--color-coral));
+  box-shadow: 0 8px 24px rgb(220 38 38 / 22%), 0 0 22px rgb(37 99 235 / 28%);
+  font-size: 0.98rem;
+  font-weight: 750;
+  transition: transform 200ms ease, box-shadow 200ms ease, filter 200ms ease;
+}
+
+body.admin-shell .admin-login-preview form > button[type="submit"]:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--color-coral);
+  background: linear-gradient(110deg, var(--color-red), var(--color-coral));
+  box-shadow: 0 12px 30px rgb(220 38 38 / 30%), 0 0 30px rgb(37 99 235 / 38%);
+  filter: brightness(1.04);
+}
+
+body.admin-shell .admin-login-preview form > button[type="submit"]:disabled {
+  cursor: wait;
+  opacity: 0.8;
+}
+
+body.admin-shell .admin-login-preview form > button[type="submit"][aria-busy="true"]::after {
+  display: inline-block;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-left: 0.65rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.12rem;
+  animation: admin-login-spin 700ms linear infinite;
+  content: "";
+}
+
+body.admin-shell .admin-login-preview .admin-status {
+  min-height: 1.5rem;
+  margin-top: 0.8rem;
+  color: var(--color-blue-light);
+  font-size: 0.9rem;
+}
+
+body.admin-shell .admin-login-preview .admin-status[data-state="error"] {
+  color: var(--color-coral);
+}
+
+body.admin-shell .admin-login-preview .admin-status[data-state="success"] {
+  color: var(--color-blue-light);
+}
+
+body.admin-shell > footer {
+  flex: 0 0 auto;
+  border-top: 1px solid rgb(224 242 254 / 18%);
+  background: rgb(11 45 91 / 55%);
+}
+
+body.admin-shell [data-admin-dashboard] {
+  align-self: center;
+  width: min(var(--content-width), 100%);
+  margin-top: 8rem;
+}
+
+@keyframes admin-login-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes admin-login-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 30rem) {
+  body.admin-shell > main.admin-page {
+    padding-inline: 1rem;
+  }
+
+  body.admin-shell .admin-login-preview {
+    border-radius: 1.1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.admin-shell .admin-intro,
+  body.admin-shell .admin-login-preview {
+    animation: none;
+  }
+
+  body.admin-shell .admin-login-preview form > button[type="submit"][aria-busy="true"]::after {
+    animation: none;
+  }
+}
+
 @media (max-width: 35rem) {
   body {
     font-size: 0.97rem;
@@ -3249,6 +3554,159 @@ textarea::placeholder {
 .room-card__image,
 .room-detail__main-image {
   object-fit: cover;
+}
+
+.room-card__media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-medium);
+  background: var(--color-blue-light);
+}
+
+.room-card__media > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.room-card__promotion-badge,
+.room-promotion-note__badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.45rem;
+  color: #fff;
+  background: var(--color-red);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.025em;
+}
+
+.room-card__promotion-badge {
+  position: absolute;
+  top: 0.8rem;
+  left: 0.8rem;
+  box-shadow: 0 5px 16px rgb(31 41 55 / 24%);
+}
+
+.room-card__promotion-badge[hidden] {
+  display: none;
+}
+
+.room-card__rating,
+.room-reviews__summary {
+  color: var(--color-navy);
+  font-weight: 700;
+}
+
+.room-booking-info__old-total {
+  color: var(--color-charcoal);
+  font-size: 0.95rem;
+}
+
+.room-booking-info__old-total del {
+  margin-inline-start: 0.35rem;
+  color: #64748b;
+}
+
+.room-booking-info__promo-total {
+  color: var(--color-red) !important;
+  font-size: 1.12rem;
+  font-weight: 800;
+}
+
+.room-reviews {
+  display: grid;
+  gap: 1rem;
+  margin-block: 2rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-beige);
+  box-shadow: var(--shadow-card);
+}
+
+.room-reviews__list {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.room-review-card {
+  padding: 1rem;
+  border: 1px solid var(--color-blue-light);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.room-review-card > p {
+  color: var(--color-navy);
+  font-weight: 700;
+}
+
+.room-review-card blockquote {
+  margin: 0;
+  color: var(--color-charcoal);
+  white-space: pre-wrap;
+}
+
+.room-review-form {
+  display: grid;
+  gap: 0.85rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-blue-light);
+}
+
+.room-review-form label {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--color-charcoal);
+  font-weight: 650;
+}
+
+.room-review-form input,
+.room-review-form select,
+.room-review-form textarea {
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--color-blue-light);
+  border-radius: 0.6rem;
+  color: var(--color-charcoal);
+  background: #fff;
+  font: inherit;
+}
+
+.room-review-form textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.room-review-form button {
+  justify-self: start;
+}
+
+.room-reviews__status[data-state="error"] {
+  color: var(--color-red);
+}
+
+.room-reviews__status[data-state="success"] {
+  color: #166534;
+}
+
+.room-review-admin-card {
+  align-items: flex-start;
+}
+
+@media (max-width: 520px) {
+  .room-review-form button {
+    width: 100%;
+  }
 }
 
 main > section[aria-labelledby="titre-chambres"] > ul > li > img,

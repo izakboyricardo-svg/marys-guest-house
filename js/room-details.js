@@ -16,6 +16,9 @@
         capacityUnknown: "À confirmer auprès de l’établissement",
         nightly: "nuit",
         promotionNotice: (percent) => `Une promotion de ${percent}% est actuellement applicable aux dates choisies. Le montant définitif sera calculé et confirmé par le serveur lors de la réservation.`,
+        promotionBadge: (percent) => `-${percent} % PROMOTION`,
+        regularTotal: "Tarif normal pour le séjour",
+        promotionTotal: "Prix promotionnel pour le séjour",
         availabilityChecking: "Vérification de la disponibilité…",
         availabilityAvailable: "Disponible pour les dates choisies.",
         availabilityOccupied: "Occupée pour les dates choisies.",
@@ -23,6 +26,21 @@
         availabilityError: "La disponibilité n’a pas pu être vérifiée. Réessayez.",
         from: "À partir de",
         amenities: "Équipements et services",
+        reviewsTitle: "Avis vérifiés sur cette chambre",
+        reviewsLoading: "Chargement des avis approuvés…",
+        reviewsUnavailable: "Les avis ne sont pas disponibles pour le moment.",
+        noReviews: "Aucun avis approuvé pour cette chambre.",
+        reviewAverage: (average, count) => `⭐ ${average.toLocaleString(locale, { maximumFractionDigits: 1 })}/5 (${count} avis)`,
+        reviewReference: "Référence de réservation",
+        reviewEmail: "E-mail utilisé lors de la réservation",
+        reviewRating: "Votre note",
+        reviewComment: "Votre commentaire",
+        reviewSubmit: "Envoyer l’avis pour validation",
+        reviewPending: "Merci. Votre avis est enregistré et attend la validation de l’établissement.",
+        reviewInvalidStay: "Nous n’avons pas pu vérifier un séjour terminé avec cette référence et cet e-mail.",
+        reviewDuplicate: "Un avis a déjà été soumis pour cette réservation.",
+        reviewFailed: "L’avis n’a pas pu être envoyé. Vérifiez les informations et réessayez.",
+        reviewRatings: ["5 étoiles", "4 étoiles", "3 étoiles", "2 étoiles", "1 étoile"],
         gallery: "Photos des espaces d’hébergement",
         galleryNote: "Les photos disponibles ne sont pas toutes identifiées chambre par chambre.",
         occupiedTitle: "Périodes déjà réservées",
@@ -46,6 +64,9 @@
         capacityUnknown: "Please confirm with the property",
         nightly: "night",
         promotionNotice: (percent) => `A ${percent}% promotion is currently applicable to the selected dates. The final amount will be calculated and confirmed by the server when you book.`,
+        promotionBadge: (percent) => `-${percent}% PROMOTION`,
+        regularTotal: "Regular stay total",
+        promotionTotal: "Promotional stay total",
         availabilityChecking: "Checking availability…",
         availabilityAvailable: "Available for the selected dates.",
         availabilityOccupied: "Occupied for the selected dates.",
@@ -53,6 +74,21 @@
         availabilityError: "Availability could not be checked. Please try again.",
         from: "From",
         amenities: "Amenities and services",
+        reviewsTitle: "Verified reviews for this room",
+        reviewsLoading: "Loading approved reviews…",
+        reviewsUnavailable: "Reviews are unavailable right now.",
+        noReviews: "There are no approved reviews for this room yet.",
+        reviewAverage: (average, count) => `⭐ ${average.toLocaleString(locale, { maximumFractionDigits: 1 })}/5 (${count} reviews)`,
+        reviewReference: "Reservation reference",
+        reviewEmail: "Email used for the reservation",
+        reviewRating: "Your rating",
+        reviewComment: "Your comment",
+        reviewSubmit: "Submit review for moderation",
+        reviewPending: "Thank you. Your review was saved and is awaiting approval.",
+        reviewInvalidStay: "We could not verify a completed stay with that reference and email.",
+        reviewDuplicate: "A review has already been submitted for this reservation.",
+        reviewFailed: "The review could not be submitted. Check the details and try again.",
+        reviewRatings: ["5 stars", "4 stars", "3 stars", "2 stars", "1 star"],
         gallery: "Guest accommodation photos",
         galleryNote: "The available photos are not all identified room by room.",
         occupiedTitle: "Already booked dates",
@@ -133,15 +169,24 @@
   const refreshPromotion = async () => {
     const requestId = ++promotionRequest;
     promotionNotice.hidden = true;
-    promotionNotice.textContent = "";
+    promotionNotice.replaceChildren();
     if (arrival.value < todayString || departure.value <= arrival.value) return;
     try {
-      const promotion = await window.MGH_DATA.getApplicablePromotion(
+      const quote = await window.MGH_DATA.getRoomPromotionQuote(
         roomId, arrival.value, departure.value
       );
       if (requestId !== promotionRequest) return;
-      if (promotion) {
-        promotionNotice.textContent = labels.promotionNotice(promotion.discountPercent);
+      if (quote?.promotionPercent > 0) {
+        const badge = document.createElement("span");
+        badge.className = "room-promotion-note__badge";
+        badge.textContent = labels.promotionBadge(quote.promotionPercent);
+        const regular = document.createElement("span");
+        regular.textContent = `${labels.regularTotal} : `;
+        const oldPrice = document.createElement("del");
+        oldPrice.textContent = formatMoney(quote.normalTotalXof);
+        const reduced = document.createElement("strong");
+        reduced.textContent = `${labels.promotionTotal} : ${formatMoney(quote.totalXof)} (${quote.nights} ${isFrench ? "nuit(s)" : "night(s)"})`;
+        promotionNotice.append(badge, regular, oldPrice, reduced);
         promotionNotice.hidden = false;
       }
     } catch (error) {
@@ -220,6 +265,133 @@
     label.textContent = equipmentLabels[amenity];
     item.append(icon, label);
     amenities.append(item);
+  });
+
+  const reviewsSection = document.createElement("section");
+  reviewsSection.className = "room-reviews";
+  reviewsSection.setAttribute("aria-labelledby", "room-reviews-heading");
+  const reviewsHeading = document.createElement("h2");
+  reviewsHeading.id = "room-reviews-heading";
+  reviewsHeading.textContent = labels.reviewsTitle;
+  const reviewsSummary = document.createElement("p");
+  reviewsSummary.className = "room-reviews__summary";
+  reviewsSummary.setAttribute("role", "status");
+  reviewsSummary.setAttribute("aria-live", "polite");
+  reviewsSummary.textContent = labels.reviewsLoading;
+  const reviewsList = document.createElement("ul");
+  reviewsList.className = "room-reviews__list";
+  const reviewForm = document.createElement("form");
+  reviewForm.className = "room-review-form";
+  const reviewFormHeading = document.createElement("h3");
+  reviewFormHeading.textContent = isFrench
+    ? "Vous avez séjourné dans cette chambre ?"
+    : "Have you stayed in this room?";
+  const referenceLabel = document.createElement("label");
+  referenceLabel.textContent = labels.reviewReference;
+  const referenceInput = document.createElement("input");
+  referenceInput.name = "reservationReference";
+  referenceInput.type = "text";
+  referenceInput.autocomplete = "off";
+  referenceInput.maxLength = 100;
+  referenceInput.required = true;
+  referenceLabel.append(referenceInput);
+  const emailLabel = document.createElement("label");
+  emailLabel.textContent = labels.reviewEmail;
+  const emailInput = document.createElement("input");
+  emailInput.name = "email";
+  emailInput.type = "email";
+  emailInput.autocomplete = "email";
+  emailInput.maxLength = 254;
+  emailInput.required = true;
+  emailLabel.append(emailInput);
+  const ratingLabel = document.createElement("label");
+  ratingLabel.textContent = labels.reviewRating;
+  const ratingSelect = document.createElement("select");
+  ratingSelect.name = "rating";
+  ratingSelect.required = true;
+  labels.reviewRatings.forEach((label, index) => {
+    ratingSelect.add(new Option(`★ ${label}`, String(5 - index)));
+  });
+  ratingLabel.append(ratingSelect);
+  const commentLabel = document.createElement("label");
+  commentLabel.textContent = labels.reviewComment;
+  const commentInput = document.createElement("textarea");
+  commentInput.name = "comment";
+  commentInput.minLength = 15;
+  commentInput.maxLength = 2000;
+  commentInput.rows = 4;
+  commentInput.required = true;
+  commentLabel.append(commentInput);
+  const reviewSubmit = document.createElement("button");
+  reviewSubmit.type = "submit";
+  reviewSubmit.textContent = labels.reviewSubmit;
+  const reviewStatus = document.createElement("p");
+  reviewStatus.className = "room-reviews__status";
+  reviewStatus.setAttribute("role", "status");
+  reviewStatus.setAttribute("aria-live", "polite");
+  reviewForm.append(reviewFormHeading, referenceLabel, emailLabel, ratingLabel, commentLabel, reviewSubmit, reviewStatus);
+  reviewsSection.append(reviewsHeading, reviewsSummary, reviewsList, reviewForm);
+  page.querySelector(".room-detail").append(reviewsSection);
+
+  const loadRoomReviews = async () => {
+    try {
+      const result = await window.MGH_DATA.getPublicRoomReviews(roomId);
+      reviewsSummary.textContent = labels.reviewAverage(result.averageRating, result.reviewCount);
+      reviewsList.replaceChildren();
+      if (result.reviews.length === 0) {
+        const empty = document.createElement("li");
+        empty.textContent = labels.noReviews;
+        reviewsList.append(empty);
+        return;
+      }
+      result.reviews.forEach((review) => {
+        const item = document.createElement("li");
+        item.className = "room-review-card";
+        const rating = document.createElement("p");
+        const numericRating = Number(review.rating);
+        if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) return;
+        rating.textContent = `${"★".repeat(numericRating)}${"☆".repeat(5 - numericRating)} (${numericRating}/5)`;
+        const comment = document.createElement("blockquote");
+        comment.textContent = String(review.comment || "");
+        item.append(rating, comment);
+        reviewsList.append(item);
+      });
+    } catch (error) {
+      console.warn("Could not load approved room reviews.", error);
+      reviewsSummary.textContent = labels.reviewsUnavailable;
+    }
+  };
+  loadRoomReviews();
+  reviewForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!reviewForm.reportValidity()) return;
+    reviewSubmit.disabled = true;
+    reviewSubmit.setAttribute("aria-busy", "true");
+    reviewStatus.textContent = "";
+    try {
+      await window.MGH_DATA.submitRoomReview({
+        roomId,
+        reservationReference: referenceInput.value,
+        email: emailInput.value,
+        rating: ratingSelect.value,
+        comment: commentInput.value,
+      });
+      reviewForm.reset();
+      reviewStatus.textContent = labels.reviewPending;
+      reviewStatus.dataset.state = "success";
+    } catch (error) {
+      console.error("Could not submit a room review.", error);
+      const message = error?.message || "";
+      reviewStatus.textContent = /already submitted/i.test(message)
+        ? labels.reviewDuplicate
+        : /completed stay|could not be verified/i.test(message)
+          ? labels.reviewInvalidStay
+          : labels.reviewFailed;
+      reviewStatus.dataset.state = "error";
+    } finally {
+      reviewSubmit.disabled = false;
+      reviewSubmit.removeAttribute("aria-busy");
+    }
   });
 
   const searchForm = page.querySelector("[data-room-date-form]");

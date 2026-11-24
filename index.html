@@ -97,10 +97,10 @@
       </div>
     </section>
 
-    <section id="rooms" aria-labelledby="titre-chambres">
+    <section id="rooms" data-room-listing data-home-room-listing aria-labelledby="titre-chambres">
       <h2 id="titre-chambres">Les chambres</h2>
       <p>Choisissez vos dates et une chambre : sa disponibilité est vérifiée en ligne et toute réservation disponible est confirmée immédiatement.</p>
-      <ul>
+      <ul class="room-card-grid" data-home-room-cards>
         <li>
           <img src="assets/images/restaurant-salade-legumes-02.jpg" alt="Chambre avec un lit double" width="1080" height="809" loading="lazy" decoding="async">
           <h3>Chambre double standard 201</h3>
@@ -279,9 +279,11 @@
     <p><a href="en/index.html" lang="en">English</a></p>
     <p>&copy; 2026 Mary’s Guest House</p>
   </footer>
+  <script src="js/config.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="js/supabase.js" defer></script>
   <script src="js/data.js" defer></script>
   <script src="js/main.js" defer></script>
+  <script src="js/booking.js" defer></script>
 </body>
 </html>

@@ -12,7 +12,7 @@
   <script src="js/data.js" defer></script>
   <script src="js/admin.js" defer></script>
 </head>
-<body>
+<body class="admin-shell">
   <header class="admin-header">
     <a href="index.html" aria-label="Mary’s Guest House, accueil">Mary’s Guest House</a>
     <a href="index.html">Retour au site</a>
@@ -22,17 +22,23 @@
   <main class="admin-page" data-admin-root>
     <section class="admin-intro" aria-labelledby="admin-heading">
       <p class="eyebrow">ESPACE DE GESTION</p>
-      <h1 id="admin-heading">Administration</h1>
-      <p>Réservations et témoignages</p>
+      <h1 id="admin-heading">Mary’s Guest House</h1>
+      <p>Gestion sécurisée de votre établissement</p>
     </section>
 
     <section class="admin-login-preview" data-admin-login-section aria-labelledby="admin-login-heading">
-      <h2 id="admin-login-heading">Connexion administrateur</h2>
+      <h2 id="admin-login-heading">Espace Administrateur</h2>
+      <p class="admin-login-description">Connectez-vous pour gérer votre établissement et vos réservations.</p>
       <form data-admin-login>
         <label for="admin-email">E-mail</label>
         <input id="admin-email" name="email" type="email" autocomplete="username" required>
         <label for="admin-password">Mot de passe</label>
-        <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+        <div class="admin-password-field">
+          <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+          <button type="button" class="admin-password-toggle" data-password-toggle aria-label="Afficher le mot de passe" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path data-eye-open d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z"/><circle data-eye-open cx="12" cy="12" r="2.7"/><path data-eye-closed d="M3 3l18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.3 0 9.8 6 9.8 6a15.4 15.4 0 0 1-3.1 3.6M6.2 6.2C3.6 7.8 2.2 12 2.2 12s3.5 6 9.8 6c1.4 0 2.7-.3 3.8-.8"/></svg>
+          </button>
+        </div>
         <button type="submit">Se connecter</button>
       </form>
       <p class="admin-status" data-admin-login-status role="status" aria-live="polite"></p>
@@ -52,7 +58,7 @@
         <article><h2>Annulées</h2><p data-stat-cancelled>0</p></article>
         <article><h2>Occupation aujourd’hui</h2><p data-stat-occupancy>—</p></article>
         <article><h2>Revenus confirmés</h2><p data-stat-revenue>0 FCFA</p></article>
-        <article><h2>Témoignages en attente</h2><p data-stat-testimonials>0</p></article>
+        <article><h2>Avis en attente</h2><p data-stat-testimonials>0</p></article>
       </section>
 
       <nav class="admin-tabs" aria-label="Sections d’administration">
@@ -60,7 +66,7 @@
         <button type="button" data-admin-view="rooms" aria-pressed="false">Chambres</button>
         <button type="button" data-admin-view="promotions" aria-pressed="false">Promotions</button>
         <button type="button" data-admin-view="occupancy" aria-pressed="false">Occupation</button>
-        <button type="button" data-admin-view="testimonials" aria-pressed="false">Témoignages</button>
+        <button type="button" data-admin-view="testimonials" aria-pressed="false">Avis clients</button>
         <button type="button" class="admin-secondary-button" data-admin-refresh>Actualiser</button>
       </nav>
 
@@ -110,7 +116,27 @@
 
       <section class="admin-content" data-admin-testimonials hidden aria-labelledby="testimonials-heading">
         <div class="admin-section-heading">
-          <div><p class="eyebrow">AVIS CLIENTS</p><h2 id="testimonials-heading">Témoignages</h2></div>
+          <div><p class="eyebrow">AVIS CLIENTS</p><h2 id="testimonials-heading">Avis vérifiés et témoignages</h2></div>
+          <label>Statut des avis<select data-room-review-status-filter><option value="">Tous</option><option value="pending">En attente</option><option value="approved">Approuvés</option><option value="rejected">Refusés</option></select></label>
+        </div>
+        <div class="admin-card-grid room-review-summaries" data-room-review-summaries aria-label="Moyennes des avis par chambre"></div>
+        <form class="admin-editor" data-room-review-editor hidden>
+          <h3 data-room-review-editor-title>Modifier un avis de chambre</h3>
+          <input type="hidden" name="id">
+          <label for="room-review-rating">Note</label>
+          <select id="room-review-rating" name="rating" required><option value="5">5/5</option><option value="4">4/5</option><option value="3">3/5</option><option value="2">2/5</option><option value="1">1/5</option></select>
+          <label for="room-review-comment">Commentaire</label>
+          <textarea id="room-review-comment" name="comment" rows="4" minlength="15" maxlength="2000" required></textarea>
+          <div class="testimonial-form__actions">
+            <button type="submit">Enregistrer</button>
+            <button type="button" class="admin-secondary-button" data-room-review-cancel hidden>Annuler la modification</button>
+          </div>
+        </form>
+        <ul class="testimonial-admin-list" data-admin-room-review-list></ul>
+        <p class="admin-empty" data-room-review-empty hidden>Aucun avis lié à une réservation ne correspond à ce statut.</p>
+        <hr>
+        <div class="admin-section-heading">
+          <div><h3>Témoignages généraux</h3></div>
           <label>Statut<select data-testimonial-status-filter><option value="">Tous</option><option value="pending">En attente</option><option value="approved">Approuvé</option><option value="rejected">Refusé</option></select></label>
         </div>
         <form class="admin-editor" data-testimonial-editor>

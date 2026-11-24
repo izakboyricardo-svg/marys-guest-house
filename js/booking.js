@@ -27,6 +27,11 @@
         nights: "Nombre de nuits",
         nightlyRate: "Prix par nuit",
         promotionNotice: (percent) => `Une promotion de ${percent}% est actuellement applicable aux dates choisies. Le montant définitif sera calculé et confirmé par le serveur lors de la réservation.`,
+        promotionBadge: (percent) => `-${percent} % PROMOTION`,
+        regularStayTotal: "Tarif normal",
+        promotionalStayTotal: "Prix promotionnel",
+        roomReviews: (average, count) => `⭐ ${average.toLocaleString(locale, { maximumFractionDigits: 1 })}/5 (${count} avis)`,
+        reviewsUnavailable: "Avis indisponibles",
         total: "Total",
         normalTotal: "Total au tarif normal",
         promotionApplied: "Promotion appliquée",
@@ -75,6 +80,11 @@
         nights: "Number of nights",
         nightlyRate: "Price per night",
         promotionNotice: (percent) => `A ${percent}% promotion is currently applicable to the selected dates. The final amount will be calculated and confirmed by the server when you book.`,
+        promotionBadge: (percent) => `-${percent}% PROMOTION`,
+        regularStayTotal: "Regular price",
+        promotionalStayTotal: "Promotional price",
+        roomReviews: (average, count) => `⭐ ${average.toLocaleString(locale, { maximumFractionDigits: 1 })}/5 (${count} reviews)`,
+        reviewsUnavailable: "Reviews unavailable",
         total: "Total",
         normalTotal: "Total at regular rate",
         promotionApplied: "Promotion applied",
@@ -334,7 +344,7 @@
         : `Requested dates: ${formatDate(arrival)} to ${formatDate(departure)} (${getNightCount(arrival, departure)} night(s)). See each room’s verified availability below.`
       : tr("chooseStay");
 
-    listing.prepend(status);
+    if (!listing.hasAttribute("data-home-room-listing")) listing.prepend(status);
 
     const cardList = listing.querySelector("[data-room-cards]");
 
@@ -351,6 +361,13 @@
           image.alt = isFrench ? room.imageAltFr : room.imageAltEn;
           image.loading = "lazy";
           image.decoding = "async";
+
+          const media = document.createElement("div");
+          media.className = "room-card__media";
+          const promotionBadge = document.createElement("span");
+          promotionBadge.className = "room-card__promotion-badge";
+          promotionBadge.hidden = true;
+          media.append(image, promotionBadge);
 
           const heading = document.createElement("h3");
           heading.textContent = roomName(room);
@@ -402,8 +419,8 @@
           booking.className = "room-cta";
           booking.href = "#";
           booking.textContent = isFrench
-            ? "Réserver cette chambre"
-            : "Book This Room";
+            ? "Réserver maintenant"
+            : "Book now";
 
           const occupiedPeriods = document.createElement("section");
           occupiedPeriods.className = "room-occupied-periods";
@@ -419,7 +436,7 @@
 
           occupiedPeriods.append(occupiedHeading, occupiedContent);
           card.append(
-            image,
+            media,
             heading,
             description,
             amenities,
@@ -450,7 +467,22 @@
       const room = config.rooms[roomId];
       const pricing = config.pricing[room.pricingKey];
       let roomRateXof = pricing.nightlyRate;
-      let cardPromotion = null;
+      let cardPromotionQuote = null;
+      const promotionBadge = card.querySelector(".room-card__promotion-badge");
+
+      const reviewSummary = document.createElement("p");
+      reviewSummary.className = "room-card__rating";
+      reviewSummary.setAttribute("role", "status");
+      reviewSummary.setAttribute("aria-live", "polite");
+      reviewSummary.textContent = labels.reviewsUnavailable;
+      heading.after(reviewSummary);
+      window.MGH_DATA.getPublicRoomReviews(roomId)
+        .then((summary) => {
+          reviewSummary.textContent = summary.reviewCount
+            ? labels.roomReviews(summary.averageRating, summary.reviewCount)
+            : isFrench ? "Aucun avis approuvé" : "No approved reviews yet";
+        })
+        .catch((error) => console.warn("Could not load the room review summary.", error));
 
       let availability = hasValidStay
         ? "checking"
@@ -470,21 +502,30 @@
         rate.textContent = `${pricing.rateType === "from" ? isFrench ? "À partir de " : "From " : ""}${formatMoney(roomRateXof)} / ${isFrench ? "nuit" : "night"}`;
         info.append(rate);
 
-        const estimate = document.createElement("p");
-        estimate.className = "room-booking-info__total";
-        estimate.textContent = quote
-          ? `${isFrench ? "Total estimatif" : "Estimated total"} : ${pricing.rateType === "from" ? isFrench ? "à partir de " : "from " : ""}${formatMoney(quote.total)} (${quote.nights} ${isFrench ? "nuit(s)" : "night(s)"})`
-          : isFrench
-            ? "Choisissez des dates pour estimer le séjour."
-            : "Choose dates to estimate your stay.";
+        if (cardPromotionQuote?.promotionPercent > 0) {
+          const oldTotal = document.createElement("p");
+          oldTotal.className = "room-booking-info__old-total";
+          oldTotal.append(`${labels.regularStayTotal} : `);
+          const deletedPrice = document.createElement("del");
+          deletedPrice.textContent = formatMoney(cardPromotionQuote.normalTotalXof);
+          oldTotal.append(deletedPrice);
 
-        info.append(estimate);
-
-        if (cardPromotion) {
-          const promotion = document.createElement("p");
-          promotion.className = "room-booking-info__promotion";
-          promotion.textContent = labels.promotionNotice(cardPromotion.discountPercent);
-          info.append(promotion);
+          const promoTotal = document.createElement("p");
+          promoTotal.className = "room-booking-info__promo-total";
+          promoTotal.textContent = `${labels.promotionalStayTotal} : ${formatMoney(cardPromotionQuote.totalXof)} (${cardPromotionQuote.nights} ${isFrench ? "nuit(s)" : "night(s)"})`;
+          info.append(oldTotal, promoTotal);
+          promotionBadge.textContent = labels.promotionBadge(cardPromotionQuote.promotionPercent);
+          promotionBadge.hidden = false;
+        } else {
+          const estimate = document.createElement("p");
+          estimate.className = "room-booking-info__total";
+          estimate.textContent = quote
+            ? `${isFrench ? "Total estimatif" : "Estimated total"} : ${pricing.rateType === "from" ? isFrench ? "à partir de " : "from " : ""}${formatMoney(quote.total)} (${quote.nights} ${isFrench ? "nuit(s)" : "night(s)"})`
+            : isFrench
+              ? "Choisissez des dates pour estimer le séjour."
+              : "Choose dates to estimate your stay.";
+          info.append(estimate);
+          promotionBadge.hidden = true;
         }
 
         const statusText = document.createElement("p");
@@ -540,8 +581,8 @@
 
       link.href = bookingUrl.href;
       link.textContent = isFrench
-        ? "Réserver cette chambre"
-        : "Book This Room";
+        ? "Réserver maintenant"
+        : "Book now";
 
       const setLinkAvailability = (state) => {
         const cannotRequest = [
@@ -568,9 +609,9 @@
       setLinkAvailability(availability);
 
       if (hasValidStay) {
-        window.MGH_DATA.getApplicablePromotion(roomId, arrival, departure)
-          .then((promotion) => { cardPromotion = promotion; renderPricing(); })
-          .catch((error) => console.warn("Could not check the room promotion.", error));
+        window.MGH_DATA.getRoomPromotionQuote(roomId, arrival, departure)
+          .then((quote) => { cardPromotionQuote = quote?.promotionPercent > 0 ? quote : null; renderPricing(); })
+          .catch((error) => console.warn("Could not check the exact room promotion quote.", error));
 
         window.MGH_DATA.getAvailability(roomId, arrival, departure)
           .then((result) => {
@@ -593,6 +634,140 @@
           });
       }
     });
+
+    const initializeHomeRoomCards = () => {
+      const section = document.querySelector("[data-home-room-listing]");
+      const cardList = section?.querySelector("[data-home-room-cards]");
+      const searchForm = document.querySelector("[data-room-search-form]");
+      if (!section || !cardList || !searchForm || !window.MGH_DATA) return;
+
+      const arrivalInput = searchForm.elements.arrivalDate;
+      const departureInput = searchForm.elements.departureDate;
+      const cards = [...cardList.querySelectorAll(":scope > li")].map((card) => {
+        const link = card.querySelector("a.room-cta");
+        const roomId = new URL(link?.href || "", location.href).searchParams.get("room");
+        const room = config.rooms[roomId];
+        if (!room || !link) return null;
+
+        card.classList.add("room-card");
+        const image = card.querySelector("img");
+        let media = card.querySelector(".room-card__media");
+        if (!media && image) {
+          media = document.createElement("div");
+          media.className = "room-card__media";
+          image.before(media);
+          media.append(image);
+        }
+        let badge = media?.querySelector(".room-card__promotion-badge");
+        if (media && !badge) {
+          badge = document.createElement("span");
+          badge.className = "room-card__promotion-badge";
+          badge.hidden = true;
+          media.append(badge);
+        }
+        const heading = card.querySelector("h3");
+        const rating = document.createElement("p");
+        rating.className = "room-card__rating";
+        rating.textContent = labels.reviewsUnavailable;
+        heading?.after(rating);
+        const info = document.createElement("div");
+        info.className = "room-booking-info";
+        link.before(info);
+
+        let roomRateXof = null;
+        let quote = null;
+        let requestId = 0;
+        const selectedDates = () => ({
+          arrival: arrivalInput.value,
+          departure: departureInput.value,
+        });
+        const render = () => {
+          const { arrival, departure } = selectedDates();
+          const validStay = validDate(arrival) && validDate(departure) && arrival >= todayString() && departure > arrival;
+          info.replaceChildren();
+          if (Number.isSafeInteger(roomRateXof) && roomRateXof >= 0) {
+            const nightly = document.createElement("p");
+            nightly.className = "room-booking-info__rate";
+            nightly.textContent = `${formatMoney(roomRateXof)} / ${isFrench ? "nuit" : "night"}`;
+            info.append(nightly);
+          }
+
+          if (validStay && quote?.promotionPercent > 0) {
+            const normal = document.createElement("p");
+            normal.className = "room-booking-info__old-total";
+            normal.append(`${labels.regularStayTotal} : `);
+            const oldAmount = document.createElement("del");
+            oldAmount.textContent = formatMoney(quote.normalTotalXof);
+            normal.append(oldAmount);
+            const reduced = document.createElement("p");
+            reduced.className = "room-booking-info__promo-total";
+            reduced.textContent = `${labels.promotionalStayTotal} : ${formatMoney(quote.totalXof)} (${quote.nights} ${isFrench ? "nuit(s)" : "night(s)"})`;
+            info.append(normal, reduced);
+            badge.textContent = labels.promotionBadge(quote.promotionPercent);
+            badge.hidden = false;
+          } else {
+            badge.hidden = true;
+            const note = document.createElement("p");
+            note.className = "room-booking-info__total";
+            note.textContent = validStay
+              ? quote
+                ? `${isFrench ? "Total du séjour" : "Stay total"} : ${formatMoney(quote.totalXof)} (${quote.nights} ${isFrench ? "nuit(s)" : "night(s)"})`
+                : (isFrench ? "Le tarif de ces dates n’est pas disponible." : "Pricing for these dates is unavailable.")
+              : (isFrench ? "Choisissez vos dates pour voir le tarif du séjour et les promotions applicables." : "Choose dates to see the stay total and applicable promotions.");
+            info.append(note);
+          }
+
+          const bookingUrl = new URL(isFrench ? "reservation.html" : "booking.html", location.href);
+          bookingUrl.searchParams.set("room", roomId);
+          if (validStay) {
+            bookingUrl.searchParams.set("arrivalDate", arrival);
+            bookingUrl.searchParams.set("departureDate", departure);
+          }
+          link.href = bookingUrl.href;
+          link.textContent = isFrench ? "Réserver maintenant" : "Book now";
+        };
+
+        window.MGH_DATA.getPublicRoomReviews(roomId).then((summary) => {
+          rating.textContent = summary.reviewCount
+            ? labels.roomReviews(summary.averageRating, summary.reviewCount)
+            : (isFrench ? "Aucun avis approuvé" : "No approved reviews yet");
+        }).catch((error) => console.warn("Could not load home room review summary.", error));
+        window.MGH_DATA.getPublicRoomPrice(roomId).then((rate) => {
+          roomRateXof = rate;
+          render();
+        }).catch((error) => {
+          console.warn("Could not load the current home room price.", error);
+          render();
+        });
+
+        const updateQuote = async () => {
+          const thisRequest = ++requestId;
+          const { arrival, departure } = selectedDates();
+          quote = null;
+          if (validDate(arrival) && validDate(departure) && arrival >= todayString() && departure > arrival) {
+            try {
+              const result = await window.MGH_DATA.getRoomPromotionQuote(roomId, arrival, departure);
+              if (thisRequest !== requestId) return;
+              quote = result;
+            } catch (error) {
+              console.warn("Could not load home room promotion quote.", error);
+            }
+          }
+          if (thisRequest !== requestId) return;
+          render();
+        };
+        return { updateQuote };
+      }).filter(Boolean);
+
+      const initial = new URLSearchParams(location.search);
+      if (initial.has("arrivalDate")) arrivalInput.value = initial.get("arrivalDate");
+      if (initial.has("departureDate")) departureInput.value = initial.get("departureDate");
+      arrivalInput.addEventListener("change", () => cards.forEach((card) => card.updateQuote()));
+      departureInput.addEventListener("change", () => cards.forEach((card) => card.updateQuote()));
+      cards.forEach((card) => card.updateQuote());
+    };
+
+    initializeHomeRoomCards();
 
     const renderOccupiedPeriods = (section, periods, state) => {
       const content = section.querySelector("[data-occupied-content]");

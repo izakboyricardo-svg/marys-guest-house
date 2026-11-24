@@ -190,6 +190,57 @@
       return Array.isArray(data) ? data : [];
     },
 
+    async getPublicRoomReviews(roomId) {
+      if (!window.MGH_CONFIG?.rooms?.[roomId]) {
+        throw new RangeError("Unknown room identifier.");
+      }
+      const { data, error } = await getClient().rpc("get_public_room_reviews", {
+        p_room_id: roomId,
+      });
+      if (error) throw error;
+      const reviewCount = Number(data?.review_count);
+      const averageRating = Number(data?.average_rating);
+      if (
+        !data || !Number.isSafeInteger(reviewCount) || reviewCount < 0 ||
+        !Number.isFinite(averageRating) || averageRating < 0 || averageRating > 5 ||
+        !Array.isArray(data.reviews)
+      ) {
+        throw new Error("The room review service returned an invalid response.");
+      }
+      return { reviewCount, averageRating, reviews: data.reviews };
+    },
+
+    async submitRoomReview(review) {
+      const reservationReference = typeof review?.reservationReference === "string"
+        ? review.reservationReference.trim()
+        : "";
+      const roomId = typeof review?.roomId === "string" ? review.roomId : "";
+      const email = typeof review?.email === "string" ? review.email.trim() : "";
+      const comment = typeof review?.comment === "string" ? review.comment.trim() : "";
+      const rating = Number(review?.rating);
+      if (
+        !window.MGH_CONFIG?.rooms?.[roomId] ||
+        !reservationReference || reservationReference.length > 100 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
+        !Number.isInteger(rating) || rating < 1 || rating > 5 ||
+        comment.length < 15 || comment.length > 2000
+      ) {
+        throw new RangeError("Invalid room review details.");
+      }
+      const { data, error } = await getClient().rpc("submit_room_review", {
+        p_room_id: roomId,
+        p_reservation_reference: reservationReference,
+        p_email: email,
+        p_rating: rating,
+        p_comment: comment,
+      });
+      if (error) throw error;
+      if (data?.status !== "pending") {
+        throw new Error("The review service did not confirm pending moderation.");
+      }
+      return data;
+    },
+
     async submitTestimonial(data) {
       const author = typeof data?.author === "string" ? data.author.trim() : "";
       const message = typeof data?.message === "string" ? data.message.trim() : "";
@@ -320,6 +371,44 @@
       };
     },
 
+    async getRoomPromotionQuote(roomId, checkIn, checkOut) {
+      if (!window.MGH_CONFIG?.rooms?.[roomId]) {
+        throw new RangeError("Unknown room identifier.");
+      }
+      const { data, error } = await getClient().rpc("get_room_promotion_quote", {
+        p_room_id: roomId,
+        p_check_in: checkIn,
+        p_check_out: checkOut,
+      });
+      if (error) throw error;
+      if (data == null) return null;
+      const normalTotalXof = Number(data.normal_total_xof);
+      const totalXof = Number(data.total_xof);
+      const discountXof = Number(data.discount_xof);
+      const promotionPercent = Number(data.promotion_percent);
+      const nights = Number(data.nights);
+      if (
+        data.room_id !== roomId || !Number.isSafeInteger(normalTotalXof) || normalTotalXof < 0 ||
+        !Number.isSafeInteger(totalXof) || totalXof < 0 ||
+        !Number.isSafeInteger(discountXof) || discountXof < 0 ||
+        !Number.isInteger(promotionPercent) || promotionPercent < 0 || promotionPercent > 100 ||
+        !Number.isInteger(nights) || nights < 1 || normalTotalXof - discountXof !== totalXof ||
+        (promotionPercent === 0 && (discountXof !== 0 || data.promotion != null)) ||
+        (promotionPercent > 0 && (!data.promotion || Number(data.promotion.discount_percent) !== promotionPercent))
+      ) {
+        throw new Error("The room promotion quote service returned inconsistent totals.");
+      }
+      return {
+        roomId,
+        nights,
+        normalTotalXof,
+        totalXof,
+        discountXof,
+        promotionPercent,
+        promotion: data.promotion,
+      };
+    },
+
     async setRoomPrice(roomId, priceXof) {
       const { data, error } = await getClient().rpc("admin_set_room_price", {
         p_room_id: roomId,
@@ -374,6 +463,56 @@
 
       if (error) throw error;
       return Array.isArray(data) ? data : [];
+    },
+
+    async getAdminRoomReviews() {
+      const { data, error } = await getClient().rpc("admin_list_room_reviews");
+      if (error) throw error;
+      if (!Array.isArray(data)) {
+        throw new Error("The administrator review service returned an invalid response.");
+      }
+      return data;
+    },
+
+    async setRoomReviewStatus(id, status) {
+      if (!Number.isSafeInteger(Number(id)) || !["approved", "rejected"].includes(status)) {
+        throw new RangeError("Invalid room review moderation request.");
+      }
+      const { data, error } = await getClient().rpc("admin_set_room_review_status", {
+        p_review_id: Number(id),
+        p_status: status,
+      });
+      if (error) throw error;
+      return data;
+    },
+
+    async updateRoomReview(id, rating, comment) {
+      const normalizedComment = typeof comment === "string" ? comment.trim() : "";
+      if (
+        !Number.isSafeInteger(Number(id)) || !Number.isInteger(Number(rating)) ||
+        Number(rating) < 1 || Number(rating) > 5 ||
+        normalizedComment.length < 15 || normalizedComment.length > 2000
+      ) {
+        throw new RangeError("Invalid room review details.");
+      }
+      const { data, error } = await getClient().rpc("admin_update_room_review", {
+        p_review_id: Number(id),
+        p_rating: Number(rating),
+        p_comment: normalizedComment,
+      });
+      if (error) throw error;
+      return data;
+    },
+
+    async deleteRoomReview(id) {
+      if (!Number.isSafeInteger(Number(id))) {
+        throw new RangeError("Invalid room review identifier.");
+      }
+      const { data, error } = await getClient().rpc("admin_delete_room_review", {
+        p_review_id: Number(id),
+      });
+      if (error) throw error;
+      return data;
     },
 
     async saveAdminTestimonial(testimonial) {

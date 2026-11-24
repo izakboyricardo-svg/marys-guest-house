@@ -2,6 +2,26 @@
   "use strict";
 
   const root = document.querySelector("[data-admin-root]");
+  const loginForm = root?.querySelector("[data-admin-login]");
+  const passwordToggle = loginForm?.querySelector("[data-password-toggle]");
+  if (passwordToggle) {
+    const passwordInput = loginForm.elements.password;
+    const isEnglishPage = document.documentElement.lang.toLowerCase().startsWith("en");
+    const showLabel = isEnglishPage ? "Show password" : "Afficher le mot de passe";
+    const hideLabel = isEnglishPage ? "Hide password" : "Masquer le mot de passe";
+    passwordToggle.addEventListener("click", () => {
+      const showPassword = passwordInput.type === "password";
+      passwordInput.type = showPassword ? "text" : "password";
+      passwordToggle.setAttribute("aria-pressed", String(showPassword));
+      passwordToggle.setAttribute("aria-label", showPassword ? hideLabel : showLabel);
+      passwordToggle.querySelectorAll("[data-eye-open]").forEach((icon) => {
+        icon.hidden = showPassword;
+      });
+      passwordToggle.querySelectorAll("[data-eye-closed]").forEach((icon) => {
+        icon.hidden = !showPassword;
+      });
+    });
+  }
   if (!root || !window.MGH_SUPABASE || !window.MGH_DATA || !window.MGH_CONFIG) return;
 
   const isEnglish = document.documentElement.lang.toLowerCase().startsWith("en");
@@ -51,6 +71,13 @@
         checkIn: "Check-in",
         checkOut: "Check-out",
         rating: "Rating",
+        roomReviewDeleteConfirm: "Delete this room review permanently?",
+        roomReviewEditTitle: "Edit room review",
+        reviewGuest: "Guest",
+        reviewRoom: "Room",
+        reviewBooking: "Booking",
+        reviewDates: "Stay dates",
+        noRoomReviews: "No reservation-linked reviews match this status.",
       }
     : {
         loading: "Chargement du tableau de bord…",
@@ -95,10 +122,16 @@
         checkIn: "Arrivée",
         checkOut: "Départ",
         rating: "Note",
+        roomReviewDeleteConfirm: "Supprimer définitivement cet avis de chambre ?",
+        roomReviewEditTitle: "Modifier un avis de chambre",
+        reviewGuest: "Client",
+        reviewRoom: "Chambre",
+        reviewBooking: "Réservation",
+        reviewDates: "Dates du séjour",
+        noRoomReviews: "Aucun avis lié à une réservation ne correspond à ce statut.",
       };
 
   const loginSection = root.querySelector("[data-admin-login-section]");
-  const loginForm = root.querySelector("[data-admin-login]");
   const loginStatus = root.querySelector("[data-admin-login-status]");
   const dashboard = root.querySelector("[data-admin-dashboard]");
   const statusMessage = root.querySelector("[data-admin-status]");
@@ -107,10 +140,15 @@
   const testimonialList = root.querySelector("[data-admin-testimonial-list]");
   const testimonialEmpty = root.querySelector("[data-testimonial-empty]");
   const testimonialEditor = root.querySelector("[data-testimonial-editor]");
+  const roomReviewList = root.querySelector("[data-admin-room-review-list]");
+  const roomReviewEmpty = root.querySelector("[data-room-review-empty]");
+  const roomReviewSummaries = root.querySelector("[data-room-review-summaries]");
+  const roomReviewEditor = root.querySelector("[data-room-review-editor]");
   const reservationDialog = root.querySelector("[data-reservation-dialog]");
   const reservationDetail = root.querySelector("[data-reservation-detail]");
   let reservations = [];
   let testimonials = [];
+  let roomReviews = [];
   let rooms = [];
   let promotions = [];
   let occupiedPeriods = [];
@@ -162,7 +200,8 @@
         .reduce((sum, item) => sum + (Number(item.total_xof) || 0), 0)
     );
     root.querySelector("[data-stat-testimonials]").textContent = String(
-      testimonials.filter((item) => item.status === "pending").length
+      testimonials.filter((item) => item.status === "pending").length +
+      roomReviews.filter((item) => item.status === "pending").length
     );
   };
 
@@ -267,6 +306,109 @@
   const matchesTestimonialFilter = (testimonial) => {
     const status = root.querySelector("[data-testimonial-status-filter]").value;
     return !status || testimonial.status === status;
+  };
+
+  const renderRoomReviews = () => {
+    const approvedByRoom = new Map();
+    roomReviews.filter((review) => review.status === "approved").forEach((review) => {
+      const aggregate = approvedByRoom.get(review.room_id) || { total: 0, count: 0 };
+      aggregate.total += Number(review.rating) || 0;
+      aggregate.count += 1;
+      approvedByRoom.set(review.room_id, aggregate);
+    });
+    roomReviewSummaries.replaceChildren();
+    Object.keys(window.MGH_CONFIG.rooms).forEach((roomId) => {
+      const aggregate = approvedByRoom.get(roomId) || { total: 0, count: 0 };
+      const card = document.createElement("article");
+      card.className = "admin-card";
+      const title = document.createElement("h3");
+      title.textContent = getRoomName(roomId);
+      const average = document.createElement("p");
+      average.textContent = aggregate.count
+        ? `⭐ ${(aggregate.total / aggregate.count).toLocaleString(locale, { maximumFractionDigits: 1 })}/5 (${aggregate.count} ${isEnglish ? "approved reviews" : "avis approuvés"})`
+        : (isEnglish ? "No approved reviews yet" : "Aucun avis approuvé");
+      card.append(title, average);
+      roomReviewSummaries.append(card);
+    });
+
+    const filter = root.querySelector("[data-room-review-status-filter]").value;
+    const filtered = roomReviews.filter((review) => !filter || review.status === filter);
+    roomReviewList.replaceChildren();
+    roomReviewEmpty.hidden = filtered.length > 0;
+    if (filtered.length === 0) roomReviewEmpty.textContent = labels.noRoomReviews;
+
+    filtered.forEach((review) => {
+      const item = document.createElement("li");
+      item.className = "testimonial-admin-card room-review-admin-card";
+      const details = document.createElement("div");
+      details.className = "testimonial-admin-card__details";
+      const title = document.createElement("h3");
+      title.textContent = `${Number(review.rating)}/5 · ${getRoomName(review.room_id)}`;
+      const comment = document.createElement("p");
+      comment.textContent = review.comment || "";
+      const guest = document.createElement("p");
+      guest.textContent = `${labels.reviewGuest}: ${review.guest_name || labels.empty} · ${review.guest_email || labels.empty}`;
+      const booking = document.createElement("p");
+      booking.textContent = `${labels.reviewBooking}: ${review.reservation_reference || labels.empty} · ${formatDate(review.check_in)} – ${formatDate(review.check_out)}`;
+      const meta = document.createElement("p");
+      meta.textContent = `${labels.statuses[review.status] || review.status} · ${formatDate(review.created_at)}`;
+      details.append(title, comment, guest, booking, meta);
+
+      const actions = document.createElement("div");
+      actions.className = "testimonial-admin-card__actions";
+      const addAction = (text, callback, danger = false) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = text;
+        if (danger) button.className = "button--danger";
+        button.addEventListener("click", callback);
+        actions.append(button);
+      };
+      if (review.status !== "approved") {
+        addAction(labels.approve, () => updateRoomReviewStatus(review.id, "approved"));
+      }
+      if (review.status !== "rejected") {
+        addAction(labels.hide, () => updateRoomReviewStatus(review.id, "rejected"));
+      }
+      addAction(labels.edit, () => {
+        roomReviewEditor.elements.id.value = review.id;
+        roomReviewEditor.elements.rating.value = String(review.rating);
+        roomReviewEditor.elements.comment.value = review.comment || "";
+        roomReviewEditor.querySelector("[data-room-review-editor-title]").textContent = labels.roomReviewEditTitle;
+        roomReviewEditor.hidden = false;
+        roomReviewEditor.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+      addAction(labels.remove, async () => {
+        if (!window.confirm(labels.roomReviewDeleteConfirm)) return;
+        try {
+          await window.MGH_DATA.deleteRoomReview(review.id);
+          await loadDashboard();
+          announce(labels.saved);
+        } catch (error) {
+          console.error("Could not delete room review.", error);
+          announce(`${labels.actionFailed} ${error.message || ""}`.trim(), true);
+        }
+      }, true);
+      item.append(details, actions);
+      roomReviewList.append(item);
+    });
+  };
+
+  const updateRoomReviewStatus = async (id, status) => {
+    try {
+      await window.MGH_DATA.setRoomReviewStatus(id, status);
+      await loadDashboard();
+      announce(labels.saved);
+    } catch (error) {
+      console.error("Could not moderate room review.", error);
+      announce(`${labels.actionFailed} ${error.message || ""}`.trim(), true);
+    }
+  };
+
+  const resetRoomReviewEditor = () => {
+    roomReviewEditor.reset();
+    roomReviewEditor.elements.id.value = "";
+    roomReviewEditor.hidden = true;
   };
 
   const resetTestimonialEditor = () => {
@@ -499,6 +641,7 @@
     const requests = [
       ["reservations", window.MGH_DATA.getAdminReservations()],
       ["testimonials", window.MGH_DATA.getAdminTestimonials()],
+      ["roomReviews", window.MGH_DATA.getAdminRoomReviews()],
       ["rooms", window.MGH_DATA.getAdminRooms()],
       ["promotions", window.MGH_DATA.getPromotions()],
       ["occupied", window.MGH_DATA.getOccupiedPeriods()],
@@ -514,6 +657,7 @@
       }
       if (name === "reservations") reservations = result;
       if (name === "testimonials") testimonials = result;
+      if (name === "roomReviews") roomReviews = result;
       if (name === "rooms") rooms = result;
       if (name === "promotions") promotions = result;
       if (name === "occupied") occupiedPeriods = result;
@@ -523,6 +667,7 @@
     updateStatistics();
     renderReservations();
     renderTestimonials();
+    renderRoomReviews();
     renderRooms();
     renderPromotions();
     renderOccupancy();
@@ -537,6 +682,7 @@
     verifyingUserId = user.id;
     adminUser = user;
     loginStatus.textContent = labels.loading;
+    loginStatus.dataset.state = "loading";
 
     try {
       const isAdmin = await window.MGH_DATA.isBookingAdmin();
@@ -546,6 +692,7 @@
         dashboard.hidden = true;
         loginSection.hidden = false;
         loginStatus.textContent = labels.notAdmin;
+        loginStatus.dataset.state = "error";
         return;
       }
       loginSection.hidden = true;
@@ -559,6 +706,7 @@
       dashboard.hidden = true;
       loginSection.hidden = false;
       loginStatus.textContent = labels.verificationFailed;
+      loginStatus.dataset.state = "error";
     } finally {
       verifyingUserId = null;
     }
@@ -568,7 +716,9 @@
     event.preventDefault();
     const button = loginForm.querySelector("[type='submit']");
     button.disabled = true;
+    button.setAttribute("aria-busy", "true");
     loginStatus.textContent = labels.loading;
+    loginStatus.dataset.state = "loading";
     try {
       const { data, error } = await client.auth.signInWithPassword({
         email: loginForm.elements.email.value.trim(),
@@ -579,8 +729,10 @@
     } catch (error) {
       console.error("Administrator sign-in failed.", error);
       loginStatus.textContent = labels.loginFailed;
+      loginStatus.dataset.state = "error";
     } finally {
       button.disabled = false;
+      button.removeAttribute("aria-busy");
     }
   });
 
@@ -650,8 +802,29 @@
     "[data-reservation-to]",
   ].forEach((selector) => root.querySelector(selector).addEventListener("input", renderReservations));
   root.querySelector("[data-testimonial-status-filter]").addEventListener("change", renderTestimonials);
+  root.querySelector("[data-room-review-status-filter]").addEventListener("change", renderRoomReviews);
   root.querySelector("[data-admin-refresh]").addEventListener("click", loadDashboard);
   root.querySelector("[data-testimonial-cancel-edit]").addEventListener("click", resetTestimonialEditor);
+  root.querySelector("[data-room-review-cancel]").addEventListener("click", resetRoomReviewEditor);
+
+  roomReviewEditor.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!roomReviewEditor.reportValidity()) return;
+    const values = new FormData(roomReviewEditor);
+    try {
+      await window.MGH_DATA.updateRoomReview(
+        values.get("id"),
+        Number(values.get("rating")),
+        values.get("comment").toString()
+      );
+      resetRoomReviewEditor();
+      await loadDashboard();
+      announce(labels.saved);
+    } catch (error) {
+      console.error("Could not edit room review.", error);
+      announce(`${labels.actionFailed} ${error.message || ""}`.trim(), true);
+    }
+  });
 
   testimonialEditor.addEventListener("submit", async (event) => {
     event.preventDefault();

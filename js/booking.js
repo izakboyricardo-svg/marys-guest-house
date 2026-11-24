@@ -30,6 +30,8 @@
         promotionBadge: (percent) => `-${percent} % PROMOTION`,
         regularStayTotal: "Tarif normal",
         promotionalStayTotal: "Prix promotionnel",
+        normalEstimate: "Total normal indicatif, hors promotion",
+        quoteUnavailable: "Le tarif promotionnel exact n’a pas pu être vérifié. Le montant définitif sera confirmé par le serveur.",
         roomReviews: (average, count) => `⭐ ${average.toLocaleString(locale, { maximumFractionDigits: 1 })}/5 (${count} avis)`,
         reviewsUnavailable: "Avis indisponibles",
         total: "Total",
@@ -83,6 +85,8 @@
         promotionBadge: (percent) => `-${percent}% PROMOTION`,
         regularStayTotal: "Regular price",
         promotionalStayTotal: "Promotional price",
+        normalEstimate: "Indicative regular total, before promotions",
+        quoteUnavailable: "The exact promotional quote could not be verified. The final amount will be confirmed by the server.",
         roomReviews: (average, count) => `⭐ ${average.toLocaleString(locale, { maximumFractionDigits: 1 })}/5 (${count} reviews)`,
         reviewsUnavailable: "Reviews unavailable",
         total: "Total",
@@ -677,6 +681,12 @@
         let roomRateXof = null;
         let quote = null;
         let requestId = 0;
+        let availability = "unverified";
+        let availabilityRequest = 0;
+        const availabilityText = document.createElement("p");
+        availabilityText.className = "room-booking-info__availability";
+        availabilityText.setAttribute("role", "status");
+        availabilityText.setAttribute("aria-live", "polite");
         const selectedDates = () => ({
           arrival: arrivalInput.value,
           departure: departureInput.value,
@@ -712,10 +722,16 @@
             note.textContent = validStay
               ? quote
                 ? `${isFrench ? "Total du séjour" : "Stay total"} : ${formatMoney(quote.totalXof)} (${quote.nights} ${isFrench ? "nuit(s)" : "night(s)"})`
-                : (isFrench ? "Le tarif de ces dates n’est pas disponible." : "Pricing for these dates is unavailable.")
+                : Number.isSafeInteger(roomRateXof) && roomRateXof >= 0
+                  ? `${labels.normalEstimate} : ${formatMoney(roomRateXof * getNightCount(arrival, departure))} (${getNightCount(arrival, departure)} ${isFrench ? "nuit(s)" : "night(s)"}). ${labels.quoteUnavailable}`
+                  : labels.quoteUnavailable
               : (isFrench ? "Choisissez vos dates pour voir le tarif du séjour et les promotions applicables." : "Choose dates to see the stay total and applicable promotions.");
             info.append(note);
           }
+
+          availabilityText.textContent = availabilityLabels[availability] || availabilityLabels.unverified;
+          availabilityText.dataset.state = availability;
+          info.append(availabilityText);
 
           const bookingUrl = new URL(isFrench ? "reservation.html" : "booking.html", location.href);
           bookingUrl.searchParams.set("room", roomId);
@@ -725,7 +741,16 @@
           }
           link.href = bookingUrl.href;
           link.textContent = isFrench ? "Réserver maintenant" : "Book now";
+          const unavailableForDates = validStay && ["checking", "error", "unavailable", "occupied"].includes(availability);
+          link.setAttribute("aria-disabled", String(unavailableForDates));
+          link.classList.toggle("is-disabled", unavailableForDates);
+          if (unavailableForDates) link.setAttribute("tabindex", "-1");
+          else link.removeAttribute("tabindex");
         };
+
+        link.addEventListener("click", (event) => {
+          if (link.getAttribute("aria-disabled") === "true") event.preventDefault();
+        });
 
         window.MGH_DATA.getPublicRoomReviews(roomId).then((summary) => {
           rating.textContent = summary.reviewCount
@@ -756,15 +781,53 @@
           if (thisRequest !== requestId) return;
           render();
         };
-        return { updateQuote };
+
+        const updateAvailability = async () => {
+          const thisRequest = ++availabilityRequest;
+          const { arrival, departure } = selectedDates();
+          const validStay = validDate(arrival) && validDate(departure) && arrival >= todayString() && departure > arrival;
+          if (!validStay) {
+            availability = "unverified";
+            render();
+            return;
+          }
+
+          availability = "checking";
+          render();
+          try {
+            const result = await window.MGH_DATA.getAvailability(roomId, arrival, departure);
+            if (thisRequest !== availabilityRequest) return;
+            if (!result.verified) throw new Error("The availability response was not verified.");
+            availability = result.status;
+            if (Number.isSafeInteger(result.nightlyRateXof) && result.nightlyRateXof >= 0) {
+              roomRateXof = result.nightlyRateXof;
+            }
+          } catch (error) {
+            if (thisRequest !== availabilityRequest) return;
+            console.error("Could not verify home room availability.", error);
+            availability = "error";
+          }
+          render();
+        };
+
+        return { updateQuote, updateAvailability };
       }).filter(Boolean);
 
       const initial = new URLSearchParams(location.search);
       if (initial.has("arrivalDate")) arrivalInput.value = initial.get("arrivalDate");
       if (initial.has("departureDate")) departureInput.value = initial.get("departureDate");
-      arrivalInput.addEventListener("change", () => cards.forEach((card) => card.updateQuote()));
-      departureInput.addEventListener("change", () => cards.forEach((card) => card.updateQuote()));
-      cards.forEach((card) => card.updateQuote());
+      [arrivalInput, departureInput].forEach((input) => {
+        const refreshCards = () => cards.forEach((card) => {
+          card.updateQuote();
+          card.updateAvailability();
+        });
+        input.addEventListener("input", refreshCards);
+        input.addEventListener("change", refreshCards);
+      });
+      cards.forEach((card) => {
+        card.updateQuote();
+        card.updateAvailability();
+      });
     };
 
     initializeHomeRoomCards();
@@ -877,7 +940,8 @@
   promotionNotice.setAttribute("role", "status");
   promotionNotice.setAttribute("aria-live", "polite");
   fields.total.closest("dl").after(promotionNotice);
-  let applicablePromotion = null;
+  let promotionQuote = null;
+  let promotionQuoteKey = "";
   let promotionRequest = 0;
 
   const countryName = (country) => isFrench ? country.fr : country.en;
@@ -1025,18 +1089,30 @@
 
     fields.nights.textContent = quote ? String(quote.nights) : "—";
 
-    fields.rate.textContent = quote
-      ? `${formatMoney(quote.nightlyRate)} / ${isFrench ? "nuit" : "night"}`
+    const currentRate = selected
+      ? roomRates.get(roomSelect.value) ?? config.pricing[selected.pricingKey].nightlyRate
+      : null;
+
+    fields.rate.textContent = currentRate != null
+      ? `${formatMoney(currentRate)} / ${isFrench ? "nuit" : "night"}`
       : "—";
 
-    fields.total.textContent = quote
-      ? `${quote.pricing.rateType === "from" ? isFrench ? "À partir de " : "From " : ""}${formatMoney(quote.total)}`
+    const quoteKey = `${roomSelect.value}|${arrivalField.value}|${departureField.value}`;
+    const exactQuote = promotionQuoteKey === quoteKey ? promotionQuote : null;
+    fields.total.textContent = exactQuote
+      ? formatMoney(exactQuote.totalXof)
+      : quote && currentRate != null
+        ? `${labels.normalEstimate} : ${formatMoney(currentRate * quote.nights)}`
       : "—";
 
-    promotionNotice.hidden = !quote || !applicablePromotion;
-    promotionNotice.textContent = quote && applicablePromotion
-      ? labels.promotionNotice(applicablePromotion.discountPercent)
-      : "";
+    promotionNotice.hidden = !quote;
+    promotionNotice.textContent = !quote
+      ? ""
+      : exactQuote?.promotionPercent > 0
+        ? `${labels.promotionNotice(exactQuote.promotionPercent)} ${labels.promotionalStayTotal} : ${formatMoney(exactQuote.totalXof)}.`
+        : exactQuote
+          ? ""
+          : labels.quoteUnavailable;
 
     fields.capacity.textContent = selected
       ? selected.capacity
@@ -1050,9 +1126,11 @@
 
   const refreshPromotion = async () => {
     const requestId = ++promotionRequest;
-    applicablePromotion = null;
+    promotionQuote = null;
+    promotionQuoteKey = "";
     promotionNotice.hidden = true;
     promotionNotice.textContent = "";
+    updateSummary();
 
     if (
       !config.rooms[roomSelect.value] ||
@@ -1065,13 +1143,14 @@
     }
 
     try {
-      const result = await window.MGH_DATA.getApplicablePromotion(
+      const result = await window.MGH_DATA.getRoomPromotionQuote(
         roomSelect.value,
         arrivalField.value,
         departureField.value
       );
       if (requestId !== promotionRequest) return;
-      applicablePromotion = result;
+      promotionQuote = result;
+      promotionQuoteKey = `${roomSelect.value}|${arrivalField.value}|${departureField.value}`;
       updateSummary();
     } catch (error) {
       if (requestId !== promotionRequest) return;
@@ -1106,6 +1185,10 @@
       );
 
       if (requestId !== availabilityRequest) return;
+
+      if (!result.verified) {
+        throw new Error("The availability response was not verified.");
+      }
 
       currentAvailability = result;
       const selected = config.rooms[roomSelect.value];
@@ -1144,6 +1227,7 @@
     field.addEventListener("change", updateDateMinimums);
     field.addEventListener("input", updateDateMinimums);
     field.addEventListener("change", refreshAvailability);
+    field.addEventListener("input", refreshAvailability);
     field.addEventListener("input", refreshPromotion);
     field.addEventListener("change", refreshPromotion);
   });
@@ -1290,6 +1374,13 @@
       departureField.value <= arrivalField.value
     ) {
       setStatus(tr("invalidStay"), "error");
+      return;
+    }
+
+    if (currentAvailability?.status !== "available" || !currentAvailability.verified) {
+      setAvailabilityStatus(tr("availabilityChecking"), "loading");
+      setStatus(tr("availabilityError"), "error");
+      refreshAvailability();
       return;
     }
 

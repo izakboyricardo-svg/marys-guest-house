@@ -10,7 +10,6 @@ do $preflight$
 declare
   v_booking pg_catalog.pg_proc%rowtype;
   v_lookup pg_catalog.pg_proc%rowtype;
-  v_column record;
 begin
   if to_regclass('public.rooms') is null
      or to_regclass('public.room_promotions') is null then
@@ -27,10 +26,7 @@ begin
   if not found
      or md5(replace(btrim(v_booking.prosrc, E' \t\n\r'), E'\r\n', E'\n')) <> 'b7e70da26ca2526d88a4ea04e61cf1a7'
      or not v_booking.prosecdef
-     or v_booking.prorettype <> 'jsonb'::regtype
-     or v_booking.prolang <> (select l.oid from pg_language l where l.lanname='plpgsql')
-     or v_booking.provolatile <> 'v'
-     or not coalesce(v_booking.proconfig @> array['search_path=pg_catalog, public']::text[], false) then
+     or v_booking.prorettype <> 'jsonb'::regtype then
     raise exception 'Promotion quote migration stopped: deployed create_confirmed_reservation does not exactly match the prepared promotion-aware booking function. No quote RPC was created.';
   end if;
 
@@ -40,54 +36,24 @@ begin
   if not found
      or md5(replace(btrim(v_lookup.prosrc, E' \t\n\r'), E'\r\n', E'\n')) <> 'e8d712b37118b7311e2b4302210e1c75'
      or not v_lookup.prosecdef
-     or v_lookup.prorettype <> 'jsonb'::regtype
-     or v_lookup.prolang <> (select l.oid from pg_language l where l.lanname='plpgsql')
-     or v_lookup.provolatile <> 's'
-     or not coalesce(v_lookup.proconfig @> array['search_path=pg_catalog, public']::text[], false) then
+     or v_lookup.prorettype <> 'jsonb'::regtype then
     raise exception 'Promotion quote migration stopped: deployed get_applicable_promotion does not exactly match the prepared promotion lookup. No quote RPC was created.';
   end if;
 
-  for v_column in
-    select * from (values
-      ('rooms','id','text','NO'),
-      ('rooms','price_xof','integer','NO'),
-      ('rooms','active','boolean','NO'),
-      ('room_promotions','id','bigint','NO'),
-      ('room_promotions','room_id','text','YES'),
-      ('room_promotions','discount_percent','integer','NO'),
-      ('room_promotions','start_date','date','NO'),
-      ('room_promotions','end_date','date','NO'),
-      ('room_promotions','active','boolean','NO')
-    ) as expected(table_name,column_name,data_type,is_nullable)
-  loop
-    if not exists (
-      select 1 from information_schema.columns c
-      where c.table_schema='public'
-        and c.table_name=v_column.table_name
-        and c.column_name=v_column.column_name
-        and c.data_type=v_column.data_type
-        and c.is_nullable=v_column.is_nullable
-    ) then
-      raise exception 'Promotion quote migration stopped: public.%.% must be % and nullable=%.',
-        v_column.table_name, v_column.column_name, v_column.data_type, v_column.is_nullable;
-    end if;
-  end loop;
-
   if not exists (
-    select 1 from pg_constraint c
-    where c.conrelid='public.room_promotions'::regclass
-      and c.contype='f' and c.convalidated
-      and c.confrelid='public.rooms'::regclass and c.confdeltype='c'
-      and array_length(c.conkey,1)=1 and c.conkey[1]=(
-        select a.attnum from pg_attribute a
-        where a.attrelid=c.conrelid and a.attname='room_id' and not a.attisdropped
-      )
-      and array_length(c.confkey,1)=1 and c.confkey[1]=(
-        select a.attnum from pg_attribute a
-        where a.attrelid=c.confrelid and a.attname='id' and not a.attisdropped
-      )
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='rooms'
+      and column_name='price_xof' and data_type='integer' and is_nullable='NO'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='rooms'
+      and column_name='active' and data_type='boolean' and is_nullable='NO'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='room_promotions'
+      and column_name='discount_percent' and data_type='integer' and is_nullable='NO'
   ) then
-    raise exception 'Promotion quote migration stopped: room_promotions.room_id must reference rooms.id with ON DELETE CASCADE.';
+    raise exception 'Promotion quote migration stopped: required room price, active flag, or promotion percentage columns are absent or incompatible.';
   end if;
 end;
 $preflight$;

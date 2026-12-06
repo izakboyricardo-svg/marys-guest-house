@@ -49,6 +49,29 @@ ensureMeta("name", "twitter:card", "summary_large_image");
 ensureMeta("name", "twitter:title", document.title);
 ensureMeta("name", "twitter:description", pageDescription);
 
+const robotsDirectives = document.querySelector('meta[name="robots"]')?.content.toLowerCase() || "";
+if (
+  document.querySelector("main")
+  && !document.querySelector('script[type="application/ld+json"]')
+  && !robotsDirectives.includes("noindex")
+  && !document.querySelector("[data-room-details]")
+) {
+  const pageStructuredData = document.createElement("script");
+  pageStructuredData.type = "application/ld+json";
+  pageStructuredData.textContent = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${canonicalUrl}#webpage`,
+    url: canonicalUrl,
+    name: document.title,
+    description: pageDescription,
+    inLanguage: document.documentElement.lang,
+    isPartOf: { "@id": "https://maryguesthouse.com/#website" },
+    about: { "@id": "https://maryguesthouse.com/#marys-guest-house" },
+  });
+  document.head.append(pageStructuredData);
+}
+
 const siteRoutes = isFrenchSite
   ? [
       ["Équipements et accès", "services.html"],

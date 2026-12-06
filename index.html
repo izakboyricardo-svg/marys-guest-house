@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mary’s Guest House à Hédzranawoé, Lomé | Chambres et restaurant</title>
+  <title>Mary’s Guest House à Lomé | Chambres et restaurant</title>
   <meta name="description" content="Découvrez Mary’s Guest House à Hédzranawoé, Lomé : chambres d’hébergement, restaurant, photos et coordonnées pour contacter l’établissement.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://maryguesthouse.com/">
   <link rel="alternate" hreflang="fr-TG" href="https://maryguesthouse.com/">
   <link rel="alternate" hreflang="en-TG" href="https://maryguesthouse.com/en/">
   <link rel="alternate" hreflang="x-default" href="https://maryguesthouse.com/">
-  <meta property="og:title" content="Mary’s Guest House à Hédzranawoé, Lomé | Chambres et restaurant">
+  <meta property="og:title" content="Mary’s Guest House à Lomé | Chambres et restaurant">
   <meta property="og:description" content="Découvrez Mary’s Guest House à Hédzranawoé, Lomé : chambres d’hébergement, restaurant, photos et coordonnées pour contacter l’établissement.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://maryguesthouse.com/">
   <meta property="og:site_name" content="Mary’s Guest House">
   <meta property="og:image" content="https://maryguesthouse.com/assets/images/chambre-lit-bureau-06.jpg">
-  <meta property="og:image:alt" content="Chambre de Mary’s Guest House avec un lit et un bureau">
+  <meta property="og:image:alt" content="Bâtiment portant l’enseigne Mary’s Guest House, vu depuis l’entrée">
   <meta property="og:image:width" content="1536">
   <meta property="og:image:height" content="1024">
   <meta property="og:image:type" content="image/jpeg">
@@ -30,28 +30,64 @@
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "LodgingBusiness",
-      "@id": "https://maryguesthouse.com/#marys-guest-house",
-      "url": "https://maryguesthouse.com/",
-      "image": "https://maryguesthouse.com/assets/images/chambre-lit-bureau-06.jpg",
-      "name": "Mary’s Guest House",
-      "description": "Établissement proposant un hébergement en chambres et un restaurant à Lomé, au Togo.",
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "Lomé",
-        "addressCountry": "TG"
-      },
-      "telephone": [
-        "+22893541512",
-        "+22898315349",
-        "+22822618916"
-      ],
-      "email": "mary.guesth27@gmail.com",
-      "hasPart": {
-        "@type": "Restaurant",
-        "@id": "https://maryguesthouse.com/#restaurant",
-        "description": "Restaurant de Mary’s Guest House à Lomé."
-      }
+      "@graph": [
+        {
+          "@type": "LodgingBusiness",
+          "@id": "https://maryguesthouse.com/#marys-guest-house",
+          "url": "https://maryguesthouse.com/",
+          "image": "https://maryguesthouse.com/assets/images/chambre-lit-bureau-06.jpg",
+          "name": "Mary’s Guest House",
+          "description": "Établissement proposant un hébergement en chambres et un restaurant à Lomé, au Togo.",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Lomé",
+            "addressCountry": "TG"
+          },
+          "telephone": [
+            "+22893541512",
+            "+22898315349",
+            "+22822618916"
+          ],
+          "email": "mary.guesth27@gmail.com",
+          "containsPlace": {
+            "@id": "https://maryguesthouse.com/#restaurant"
+          }
+        },
+        {
+          "@type": "Restaurant",
+          "@id": "https://maryguesthouse.com/#restaurant",
+          "name": "Restaurant de Mary’s Guest House",
+          "url": "https://maryguesthouse.com/restaurant.html",
+          "description": "Restaurant de Mary’s Guest House à Lomé.",
+          "containedInPlace": {
+            "@id": "https://maryguesthouse.com/#marys-guest-house"
+          }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://maryguesthouse.com/#website",
+          "url": "https://maryguesthouse.com/",
+          "name": "Mary’s Guest House",
+          "inLanguage": ["fr-TG", "en-TG"],
+          "publisher": {
+            "@id": "https://maryguesthouse.com/#marys-guest-house"
+          }
+        },
+        {
+          "@type": "WebPage",
+          "@id": "https://maryguesthouse.com/#webpage",
+          "url": "https://maryguesthouse.com/",
+          "name": "Mary’s Guest House à Lomé | Chambres et restaurant",
+          "description": "Découvrez Mary’s Guest House à Hédzranawoé, Lomé : chambres d’hébergement, restaurant, photos et coordonnées pour contacter l’établissement.",
+          "inLanguage": "fr-TG",
+          "isPartOf": {
+            "@id": "https://maryguesthouse.com/#website"
+          },
+          "about": {
+            "@id": "https://maryguesthouse.com/#marys-guest-house"
+          }
+        }
+      ]
     }
   </script>
 </head>
@@ -89,7 +125,7 @@
     </section>
 
     <section class="about-section" aria-labelledby="titre-presentation">
-      <img src="assets/images/chambre-lit-bureau-06.jpg" alt="Chambre avec un lit et un bureau" width="1536" height="1024" loading="lazy" decoding="async">
+      <img src="assets/images/chambre-lit-bureau-06.jpg" alt="Bâtiment portant l’enseigne Mary’s Guest House, vu depuis l’entrée" width="1536" height="1024" loading="lazy" decoding="async" srcset="assets/images/chambre-lit-bureau-06-480.webp 480w, assets/images/chambre-lit-bureau-06-960.webp 960w, assets/images/chambre-lit-bureau-06.webp 1536w" sizes="(max-width: 800px) 100vw, 50vw">
       <div class="about-section__content">
         <p class="eyebrow">À PROPOS DE NOUS</p>
         <h2 id="titre-presentation">Un lieu accueillant pour séjourner et se retrouver</h2>
@@ -102,7 +138,7 @@
       <p>Choisissez vos dates et une chambre : sa disponibilité est vérifiée en ligne et toute réservation disponible est confirmée immédiatement.</p>
       <ul class="room-card-grid" data-home-room-cards>
         <li>
-          <img src="assets/images/restaurant-salade-legumes-02.jpg" alt="Chambre avec un lit double" width="1080" height="809" loading="lazy" decoding="async">
+          <img src="assets/images/restaurant-salade-legumes-02.jpg" alt="Chambre avec un lit double" width="1536" height="1024" loading="lazy" decoding="async" srcset="assets/images/restaurant-salade-legumes-02-480.webp 480w, assets/images/restaurant-salade-legumes-02-960.webp 960w, assets/images/restaurant-salade-legumes-02.webp 1536w" sizes="(max-width: 640px) 92vw, (max-width: 1000px) 45vw, 30vw">
           <h3>Chambre double standard 201</h3>
           <p>Chambre élégante avec lit double, décoration<br> 
             soignée et éclairage doux pour un séjour confortable.</p>
@@ -112,7 +148,7 @@
           <a class="room-cta" href="reservation.html?room=room-201" aria-label="Réserver cette chambre">Réserver cette chambre</a>
         </li>
         <li>
-          <img src="assets/images/restaurant-salades-composees-01.jpg" alt="Chambre avec un lit et un bureau" width="809" height="1080" loading="lazy" decoding="async">
+          <img src="assets/images/restaurant-salades-composees-01.jpg" alt="Chambre avec un lit double et des draps rayés" width="1536" height="1024" loading="lazy" decoding="async" srcset="assets/images/restaurant-salades-composees-01-480.webp 480w, assets/images/restaurant-salades-composees-01-960.webp 960w, assets/images/restaurant-salades-composees-01.webp 1536w" sizes="(max-width: 640px) 92vw, (max-width: 1000px) 45vw, 30vw">
           <h3>Chambre double standard 207</h3>
           <p>Chambre lumineuse avec lit double, espace bureau et climatisation,<br>
              idéale pour un séjour d’affaires ou de détente.</p>
@@ -122,7 +158,7 @@
           <a class="room-cta" href="reservation.html?room=room-207" aria-label="Réserver cette chambre">Réserver cette chambre</a>
         </li>
         <li>
-          <img src="assets/images/chambre-lit-bureau-03.jpg" alt="Chambre avec un lit et un bureau" width="1536" height="1024" loading="lazy" decoding="async">
+          <img src="assets/images/chambre-lit-bureau-03.jpg" alt="Chambre avec un lit et un bureau" width="1448" height="1086" loading="lazy" decoding="async" srcset="assets/images/chambre-lit-bureau-03-480.webp 480w, assets/images/chambre-lit-bureau-03-960.webp 960w, assets/images/chambre-lit-bureau-03.webp 1448w" sizes="(max-width: 640px) 92vw, (max-width: 1000px) 45vw, 30vw">
           <h3>Chambre double standard 211</h3>
           <p>Chambre spacieuse avec lit double, coin bureau<br> 
             et rideaux occultants, pour un repos paisible.</p>
@@ -140,7 +176,7 @@
       <p>Contactez-nous pour toute information sur le restaurant ou pour transmettre une demande de réservation de table.</p>
       <ul>
         <li>
-          <img src="assets/images/restaurant-frites-accompagnement-01.jpg" alt="Assiette de riz servie avec du poulet et une sauce" width="809" height="1080" loading="lazy" decoding="async">
+          <img src="assets/images/restaurant-frites-accompagnement-01.jpg" alt="Salade fraîche avec concombre, betterave, carottes et œufs durs" width="809" height="1080" loading="lazy" decoding="async">
           <h3>Salade fraîche aux crudités</h3>
           <p>Betterave et carotte râpées, concombre croquant<br> 
             et œufs durs, servis sur un lit de fraîcheur.</p>
@@ -156,7 +192,7 @@
         </li>
 
         <li>
-          <img src="assets/images/chambre-lit-bureau-05.jpg" alt="Deux assiettes de salades composées avec des légumes et des œufs" width="809" height="1080" loading="lazy" decoding="async">
+          <img src="assets/images/chambre-lit-bureau-05.jpg" alt="Assiette de riz accompagnée de poulet et de sauces" width="809" height="1080" loading="lazy" decoding="async" srcset="assets/images/chambre-lit-bureau-05-480.webp 480w, assets/images/chambre-lit-bureau-05.webp 809w" sizes="(max-width: 640px) 92vw, (max-width: 1000px) 45vw, 30vw">
           <h3>Riz accompagné de poulet</h3>
           <p>Riz parfumé servi avec une cuisse de poulet<br> 
             dorée et sa sauce pimentée aux oignons.</p>

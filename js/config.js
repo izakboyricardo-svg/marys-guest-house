@@ -60,4 +60,54 @@ window.MGH_CONFIG = {
     "room-204": { nameFr: "Chambre double standard 204", nameEn: "Standard Double Room 204", image: "chambre-lit-fauteuil-02.jpg", imageAltFr: "Chambre avec un lit double et un fauteuil", imageAltEn: "Room with a double bed and an armchair", pricingKey: "standard", capacity: 2, descriptionFr: "Un aperçu d’une chambre accueillante de Mary’s Guest House.", descriptionEn: "A welcoming room at Mary’s Guest House.", amenities: ["wifi", "hotWater", "airConditioning", "television"] },
     "room-211": { nameFr: "Chambre double standard 211", nameEn: "Standard Double Room 211", image: "chambre-lit-bureau-03.jpg", imageAltFr: "Chambre avec un lit double et un bureau", imageAltEn: "Room with a double bed and a desk", pricingKey: "standard", capacity: 2, descriptionFr: "Chambre spacieuse avec lit double, coin bureau et rideaux occultants, pour un repos paisible.", descriptionEn: "A spacious room with a double bed, desk area and blackout curtains for a peaceful rest.", amenities: ["wifi", "hotWater", "airConditioning", "television"] },
   },
+  roomDetailDescriptions: {
+    "room-201": {
+      fr: "Cette chambre double standard est décrite avec une décoration raffinée, un lit double et un éclairage tamisé. Sa capacité indiquée est de deux personnes.",
+      en: "This standard double room is described with refined décor, a double bed and soft lighting. Its listed capacity is two guests.",
+    },
+    "room-202": {
+      fr: "Cette chambre double standard présente une tête de lit en bois et une ambiance chaleureuse. Sa capacité indiquée est de deux personnes.",
+      en: "This standard double room features a wooden headboard and a warm atmosphere. Its listed capacity is two guests.",
+    },
+    "room-203": {
+      fr: "Cette chambre double standard comprend un espace de travail, utile pour un séjour d’affaires. Sa capacité indiquée est de deux personnes.",
+      en: "This standard double room includes a workspace, useful for a business stay. Its listed capacity is two guests.",
+    },
+    "room-204": {
+      fr: "Les informations disponibles présentent cette chambre comme une chambre double standard pour deux personnes. Ses caractéristiques propres ne sont pas détaillées; contactez l’établissement pour les confirmer.",
+      en: "Available information identifies this as a standard double room for two guests. Room-specific features are not detailed; contact the property to confirm them.",
+    },
+    "room-205": {
+      fr: "La fiche présente la chambre 205 comme une chambre double standard pour deux personnes. Les caractéristiques propres à cette chambre ne sont pas précisées; contactez l’établissement pour les confirmer.",
+      en: "The listing presents room 205 as a standard double room for two guests. Room-specific features are not provided; contact the property to confirm them.",
+    },
+    "room-206": {
+      fr: "Cette chambre est classée VIP dans les informations de réservation et sa capacité indiquée est de deux personnes. Contactez l’établissement pour confirmer les caractéristiques non précisées.",
+      en: "This room is listed as a VIP room with a capacity of two guests. Contact the property to confirm any features not specified here.",
+    },
+    "room-207": {
+      fr: "Cette chambre double standard lumineuse comprend un lit double, un espace bureau, une armoire et une télévision. Sa capacité indiquée est de deux personnes.",
+      en: "This bright standard double room includes a double bed, desk area, wardrobe and television. Its listed capacity is two guests.",
+    },
+    "room-208": {
+      fr: "Cette chambre double standard comprend un lit double, un espace bureau, une armoire et une télévision. Sa capacité indiquée est de deux personnes.",
+      en: "This standard double room includes a double bed, desk area, wardrobe and television. Its listed capacity is two guests.",
+    },
+    "room-209": {
+      fr: "Cette chambre double standard, sobre et lumineuse, est présentée comme un espace de séjour calme et confortable. Sa capacité indiquée est de deux personnes.",
+      en: "This simple, bright standard double room is described as a calm and comfortable place to stay. Its listed capacity is two guests.",
+    },
+    "room-210": {
+      fr: "Cette chambre double standard associe un lit double à du mobilier en bois dans une atmosphère chaleureuse. Sa capacité indiquée est de deux personnes.",
+      en: "This standard double room combines a double bed with wooden furniture in a warm setting. Its listed capacity is two guests.",
+    },
+    "room-211": {
+      fr: "Cette chambre double standard est décrite comme spacieuse, avec un lit double, un espace bureau et des rideaux occultants. Sa capacité indiquée est de deux personnes.",
+      en: "This spacious standard double room is described with a double bed, workspace and blackout curtains. Its listed capacity is two guests.",
+    },
+    "room-212": {
+      fr: "La fiche présente la chambre 212 comme une chambre double standard pour deux personnes. Les caractéristiques propres à cette chambre ne sont pas précisées; contactez l’établissement pour les confirmer.",
+      en: "The listing presents room 212 as a standard double room for two guests. Room-specific features are not provided; contact the property to confirm them.",
+    },
+  },
 };

@@ -331,6 +331,45 @@
   const roomName = (room) => isFrench ? room.nameFr : room.nameEn;
   const roomImagePath = (image) =>
     `${isFrench ? "" : "../"}assets/images/${image}`;
+  const roomImageWidths = {
+    "chambre-lit-rayures-bleues-01.jpg": 780,
+    "chambre-lit-bureau-01.jpg": 1536,
+    "chambre-lit-bureau-04.jpg": 1536,
+    "restaurant-salade-composee-02.jpg": 1448,
+    "restaurant-salade-legumes-02.jpg": 1536,
+    "restaurant-salade-avocat-01.jpg": 1600,
+    "restaurant-salade-avocat-02.jpg": 1600,
+    "facade-guest-house-01.jpg": 1536,
+    "chambre-lit-raye-02.jpg": 1536,
+    "chambre-lit-fauteuil-01.jpg": 1600,
+    "chambre-lit-fauteuil-02.jpg": 1536,
+    "chambre-lit-bureau-03.jpg": 1448,
+  };
+  const roomImageSrcset = (image) => {
+    const width = roomImageWidths[image];
+    if (!width) return "";
+
+    const base = image.replace(/\.jpe?g$/i, "");
+    const candidates = [];
+    if (width > 480) {
+      candidates.push(`${roomImagePath(`${base}-480.webp`)} 480w`);
+    }
+    if (width > 960) {
+      candidates.push(`${roomImagePath(`${base}-960.webp`)} 960w`);
+    }
+    candidates.push(`${roomImagePath(`${base}.webp`)} ${width}w`);
+    return candidates.join(", ");
+  };
+  const roomCardImageAlt = {
+    "room-201": {
+      fr: "Chambre avec un lit double",
+      en: "Guest room with a double bed",
+    },
+    "room-207": {
+      fr: "Chambre avec un lit double et des draps rayés",
+      en: "Guest room with a double bed and striped bedding",
+    },
+  };
 
   document.querySelectorAll("[data-room-listing]").forEach((listing) => {
     const query = new URLSearchParams(location.search);
@@ -366,9 +405,21 @@
 
           const image = document.createElement("img");
           image.src = roomImagePath(room.image);
+          const srcset = roomImageSrcset(room.image);
+          if (srcset) {
+            image.srcset = srcset;
+            image.sizes =
+              "(max-width: 640px) 90vw, (max-width: 1000px) 45vw, 30vw";
+          }
           image.width = 900;
           image.height = 600;
-          image.alt = isFrench ? room.imageAltFr : room.imageAltEn;
+          image.alt = roomCardImageAlt[id]
+            ? isFrench
+              ? roomCardImageAlt[id].fr
+              : roomCardImageAlt[id].en
+            : isFrench
+              ? room.imageAltFr
+              : room.imageAltEn;
           image.loading = "lazy";
           image.decoding = "async";
 
@@ -1122,6 +1173,14 @@
     if (selected) {
       fields.image.src =
         `${isFrench ? "" : "../"}assets/images/${selected.image}`;
+      const srcset = roomImageSrcset(selected.image);
+      if (srcset) {
+        fields.image.srcset = srcset;
+        fields.image.sizes = "(max-width: 640px) 90vw, 400px";
+      } else {
+        fields.image.removeAttribute("srcset");
+        fields.image.removeAttribute("sizes");
+      }
       fields.image.alt = isFrench
         ? selected.imageAltFr
         : selected.imageAltEn;

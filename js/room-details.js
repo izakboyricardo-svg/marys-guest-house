@@ -26,6 +26,7 @@
         availabilityError: "La disponibilité n’a pas pu être vérifiée. Réessayez.",
         from: "À partir de",
         amenities: "Équipements et services",
+        overview: "Aperçu de la chambre",
         reviewsTitle: "Avis vérifiés sur cette chambre",
         reviewsLoading: "Chargement des avis approuvés…",
         reviewsUnavailable: "Les avis ne sont pas disponibles pour le moment.",
@@ -74,6 +75,7 @@
         availabilityError: "Availability could not be checked. Please try again.",
         from: "From",
         amenities: "Amenities and services",
+        overview: "Room overview",
         reviewsTitle: "Verified reviews for this room",
         reviewsLoading: "Loading approved reviews…",
         reviewsUnavailable: "Reviews are unavailable right now.",
@@ -109,8 +111,18 @@
     const element = page.querySelector(selector);
     if (element) element.textContent = value;
   };
+  const setLinkHref = (selector, value) => {
+    const element = document.querySelector(selector);
+    if (element) element.href = value;
+  };
+  const setMetaContent = (selector, value) => {
+    const element = document.querySelector(selector);
+    if (element) element.content = value;
+  };
   const roomsPath = isFrench ? "chambres.html" : "rooms.html";
   if (!room) {
+    const robotsMeta = document.querySelector('meta[name="robots"]');
+    if (robotsMeta) robotsMeta.content = "noindex, follow";
     text("[data-room-error]", labels.missing);
     page.querySelector(".room-detail-layout").hidden = true;
     const link = page.querySelector("[data-rooms-link]");
@@ -122,26 +134,121 @@
   }
 
   const name = isFrench ? room.nameFr : room.nameEn;
-  document.title = `${name} | Mary’s Guest House`;
+  const roomDetail = config.roomDetailDescriptions[roomId];
+  const roomDescription = roomDetail
+    ? roomDetail[isFrench ? "fr" : "en"]
+    : isFrench
+      ? room.descriptionFr
+      : room.descriptionEn;
+  const title = isFrench
+    ? `${name} à Lomé | Mary’s Guest House`
+    : `${name} in Lomé | Mary’s Guest House`;
+  const canonicalUrl = new URL(
+    isFrench ? "/chambre.html" : "/en/room.html",
+    "https://maryguesthouse.com",
+  );
+  canonicalUrl.searchParams.set("room", roomId);
+  const canonicalHref = canonicalUrl.href;
+  const frenchUrl = new URL("/chambre.html", "https://maryguesthouse.com");
+  frenchUrl.searchParams.set("room", roomId);
+  const englishUrl = new URL("/en/room.html", "https://maryguesthouse.com");
+  englishUrl.searchParams.set("room", roomId);
+  const seoDescription = isFrench
+    ? `${name} à Mary’s Guest House, à Lomé. ${roomDescription}`
+    : `${name} at Mary’s Guest House in Lomé. ${roomDescription}`;
+  document.title = title;
   const descriptionMeta = document.querySelector('meta[name="description"]');
-  if (descriptionMeta) {
-    descriptionMeta.content = isFrench
-      ? `Découvrez ${name} : description, équipements et tarif à Mary’s Guest House.`
-      : `Explore ${name}, its amenities and nightly rate at Mary’s Guest House.`;
-  }
+  if (descriptionMeta) descriptionMeta.content = seoDescription;
+  setMetaContent('meta[name="robots"]', "index, follow");
+  setLinkHref('link[rel="canonical"]', canonicalHref);
+  setLinkHref('link[rel="alternate"][hreflang="fr-TG"]', frenchUrl.href);
+  setLinkHref('link[rel="alternate"][hreflang="en-TG"]', englishUrl.href);
+  setLinkHref('link[rel="alternate"][hreflang="x-default"]', frenchUrl.href);
   const openGraphTitle = document.querySelector('meta[property="og:title"]');
-  if (openGraphTitle) openGraphTitle.content = document.title;
+  if (openGraphTitle) openGraphTitle.content = title;
   const openGraphDescription = document.querySelector('meta[property="og:description"]');
-  if (openGraphDescription && descriptionMeta) openGraphDescription.content = descriptionMeta.content;
+  if (openGraphDescription) openGraphDescription.content = seoDescription;
+  setMetaContent('meta[property="og:url"]', canonicalHref);
   const twitterTitle = document.querySelector('meta[name="twitter:title"]');
-  if (twitterTitle) twitterTitle.content = document.title;
+  if (twitterTitle) twitterTitle.content = title;
   const twitterDescription = document.querySelector('meta[name="twitter:description"]');
-  if (twitterDescription && descriptionMeta) twitterDescription.content = descriptionMeta.content;
+  if (twitterDescription) twitterDescription.content = seoDescription;
   const imageBase = isFrench ? "assets/images/" : "../assets/images/";
+  const shareImageUrl = new URL(`${imageBase}${room.image}`, canonicalUrl).href;
   const openGraphImage = document.querySelector('meta[property="og:image"]');
-  if (openGraphImage) openGraphImage.content = new URL(`${imageBase}${room.image}`, location.href).href;
+  if (openGraphImage) openGraphImage.content = shareImageUrl;
+  setMetaContent('meta[name="twitter:image"]', shareImageUrl);
   const openGraphImageAlt = document.querySelector('meta[property="og:image:alt"]');
   if (openGraphImageAlt) openGraphImageAlt.content = isFrench ? room.imageAltFr : room.imageAltEn;
+  const amenityNames = isFrench
+    ? { wifi: "Wi-Fi", hotWater: "Eau chaude", airConditioning: "Climatisation", television: "Télévision" }
+    : { wifi: "Wi-Fi", hotWater: "Hot water", airConditioning: "Air conditioning", television: "Television" };
+  const webPageId = `${canonicalHref}#webpage`;
+  const roomSchemaId = `${canonicalHref}#room`;
+  const schema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": webPageId,
+        url: canonicalHref,
+        name: title,
+        description: seoDescription,
+        inLanguage: isFrench ? "fr-TG" : "en-TG",
+        isPartOf: { "@id": "https://maryguesthouse.com/#website" },
+        mainEntity: { "@id": roomSchemaId },
+        breadcrumb: { "@id": `${canonicalHref}#breadcrumb` },
+      },
+      {
+        "@type": "HotelRoom",
+        "@id": roomSchemaId,
+        url: canonicalHref,
+        name,
+        description: roomDescription,
+        occupancy: { "@type": "QuantitativeValue", maxValue: room.capacity },
+        amenityFeature: room.amenities.map((amenity) => ({
+          "@type": "LocationFeatureSpecification",
+          name: amenityNames[amenity],
+          value: true,
+        })),
+        containedInPlace: {
+          "@id": "https://maryguesthouse.com/#marys-guest-house",
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": `${canonicalHref}#breadcrumb`,
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: isFrench ? "Accueil" : "Home",
+            item: isFrench ? "https://maryguesthouse.com/" : "https://maryguesthouse.com/en/",
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: isFrench ? "Chambres" : "Rooms",
+            item: isFrench ? "https://maryguesthouse.com/chambres.html" : "https://maryguesthouse.com/en/rooms.html",
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name,
+            item: canonicalHref,
+          },
+        ],
+      },
+    ],
+  };
+  let structuredData = document.querySelector("#room-structured-data");
+  if (!structuredData) {
+    structuredData = document.createElement("script");
+    structuredData.id = "room-structured-data";
+    structuredData.type = "application/ld+json";
+    document.head.append(structuredData);
+  }
+  structuredData.textContent = JSON.stringify(schema);
   const xofRate = config.currency.xofPerCurrency;
   const currencyKey = "mghPreferredCurrency";
   let currency = config.currency.default;
@@ -196,7 +303,8 @@
   };
 
   text("[data-room-title]", name);
-  text("[data-room-description]", isFrench ? room.descriptionFr : room.descriptionEn);
+  text("[data-room-overview-title]", labels.overview);
+  text("[data-room-description]", roomDescription);
   text("[data-room-capacity-label]", labels.capacity);
   text("[data-room-capacity]", room.capacity ? String(room.capacity) : labels.capacityUnknown);
   const occupiedDateFormatter = new Intl.DateTimeFormat(locale, {
@@ -245,9 +353,7 @@
   text("[data-room-gallery-title]", labels.gallery);
   text("[data-room-gallery-note]", labels.galleryNote);
 
-  const equipmentLabels = isFrench
-    ? { wifi: "Wi-Fi", hotWater: "Eau chaude", airConditioning: "Climatisation", television: "Télévision" }
-    : { wifi: "Wi-Fi", hotWater: "Hot water", airConditioning: "Air conditioning", television: "Television" };
+  const equipmentLabels = amenityNames;
   const equipmentIcons = {
     wifi: '<path d="M2 8.8a15 15 0 0 1 20 0M5.5 12.3a10 10 0 0 1 13 0M9 15.8a5 5 0 0 1 6 0M12 19h.01"/>',
     hotWater: '<path d="M7 3c0 2-2 2-2 4s2 2 2 4m5-8c0 2-2 2-2 4s2 2 2 4m5-8c0 2-2 2-2 4s2 2 2 4M4 14h16v7H4z"/>',

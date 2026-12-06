@@ -1799,6 +1799,13 @@ main > section.hero {
   background:
     linear-gradient(90deg, rgb(11 45 91 / 90%) 0%, rgb(11 45 91 / 74%) 48%, rgb(11 45 91 / 34%) 100%),
     url("../assets/images/chambre-lit-bureau-06.jpg") center 55% / cover no-repeat;
+  background:
+    linear-gradient(90deg, rgb(11 45 91 / 90%) 0%, rgb(11 45 91 / 74%) 48%, rgb(11 45 91 / 34%) 100%),
+    image-set(
+      url("../assets/images/chambre-lit-bureau-06-960.webp") 1x type("image/webp"),
+      url("../assets/images/chambre-lit-bureau-06.webp") 2x type("image/webp"),
+      url("../assets/images/chambre-lit-bureau-06.jpg") 1x type("image/jpeg")
+    ) center 55% / cover no-repeat;
   box-shadow: none;
 }
 

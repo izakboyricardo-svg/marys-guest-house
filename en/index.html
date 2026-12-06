@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mary’s Guest House in Hédzranawoé, Lomé | Rooms and Restaurant</title>
+  <title>Mary’s Guest House in Lomé | Rooms and Restaurant</title>
   <meta name="description" content="Discover Mary’s Guest House in Hédzranawoé, Lomé: guest rooms, a restaurant, photos and contact details for the property.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://maryguesthouse.com/en/">
   <link rel="alternate" hreflang="fr-TG" href="https://maryguesthouse.com/">
   <link rel="alternate" hreflang="en-TG" href="https://maryguesthouse.com/en/">
   <link rel="alternate" hreflang="x-default" href="https://maryguesthouse.com/">
-  <meta property="og:title" content="Mary’s Guest House in Hédzranawoé, Lomé | Rooms and Restaurant">
+  <meta property="og:title" content="Mary’s Guest House in Lomé | Rooms and Restaurant">
   <meta property="og:description" content="Discover Mary’s Guest House in Hédzranawoé, Lomé: guest rooms, a restaurant, photos and contact details for the property.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://maryguesthouse.com/en/">
   <meta property="og:site_name" content="Mary’s Guest House">
   <meta property="og:image" content="https://maryguesthouse.com/assets/images/chambre-lit-bureau-06.jpg">
-  <meta property="og:image:alt" content="Guest room at Mary’s Guest House with a bed and desk">
+  <meta property="og:image:alt" content="Building entrance displaying the Mary’s Guest House sign">
   <meta property="og:image:width" content="1536">
   <meta property="og:image:height" content="1024">
   <meta property="og:image:type" content="image/jpeg">
@@ -30,28 +30,64 @@
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "LodgingBusiness",
-      "@id": "https://maryguesthouse.com/#marys-guest-house",
-      "url": "https://maryguesthouse.com/en/",
-      "image": "https://maryguesthouse.com/assets/images/chambre-lit-bureau-06.jpg",
-      "name": "Mary’s Guest House",
-      "description": "A property offering guest rooms and a restaurant in Lomé, Togo.",
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "Lomé",
-        "addressCountry": "TG"
-      },
-      "telephone": [
-        "+22893541512",
-        "+22898315349",
-        "+22822618916"
-      ],
-      "email": "mary.guesth27@gmail.com",
-      "containsPlace": {
-        "@type": "Restaurant",
-        "@id": "https://maryguesthouse.com/#restaurant",
-        "description": "Restaurant at Mary’s Guest House in Lomé."
-      }
+      "@graph": [
+        {
+          "@type": "LodgingBusiness",
+          "@id": "https://maryguesthouse.com/#marys-guest-house",
+          "url": "https://maryguesthouse.com/",
+          "image": "https://maryguesthouse.com/assets/images/chambre-lit-bureau-06.jpg",
+          "name": "Mary’s Guest House",
+          "description": "A property offering guest rooms and a restaurant in Lomé, Togo.",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Lomé",
+            "addressCountry": "TG"
+          },
+          "telephone": [
+            "+22893541512",
+            "+22898315349",
+            "+22822618916"
+          ],
+          "email": "mary.guesth27@gmail.com",
+          "containsPlace": {
+            "@id": "https://maryguesthouse.com/#restaurant"
+          }
+        },
+        {
+          "@type": "Restaurant",
+          "@id": "https://maryguesthouse.com/#restaurant",
+          "name": "Mary’s Guest House Restaurant",
+          "url": "https://maryguesthouse.com/en/restaurant.html",
+          "description": "Restaurant at Mary’s Guest House in Lomé.",
+          "containedInPlace": {
+            "@id": "https://maryguesthouse.com/#marys-guest-house"
+          }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://maryguesthouse.com/#website",
+          "url": "https://maryguesthouse.com/",
+          "name": "Mary’s Guest House",
+          "inLanguage": ["fr-TG", "en-TG"],
+          "publisher": {
+            "@id": "https://maryguesthouse.com/#marys-guest-house"
+          }
+        },
+        {
+          "@type": "WebPage",
+          "@id": "https://maryguesthouse.com/en/#webpage",
+          "url": "https://maryguesthouse.com/en/",
+          "name": "Mary’s Guest House in Lomé | Rooms and Restaurant",
+          "description": "Discover Mary’s Guest House in Hédzranawoé, Lomé: guest rooms, a restaurant, photos and contact details for the property.",
+          "inLanguage": "en-TG",
+          "isPartOf": {
+            "@id": "https://maryguesthouse.com/#website"
+          },
+          "about": {
+            "@id": "https://maryguesthouse.com/#marys-guest-house"
+          }
+        }
+      ]
     }
   </script>
 </head>
@@ -89,7 +125,7 @@
     </section>
 
     <section class="about-section" aria-labelledby="about-heading">
-      <img src="../assets/images/chambre-lit-bureau-06.jpg" alt="Guest room with a bed and desk" width="1536" height="1024" loading="lazy" decoding="async">
+      <img src="../assets/images/chambre-lit-bureau-06.jpg" alt="Building entrance displaying the Mary’s Guest House sign" width="1536" height="1024" loading="lazy" decoding="async" srcset="../assets/images/chambre-lit-bureau-06-480.webp 480w, ../assets/images/chambre-lit-bureau-06-960.webp 960w, ../assets/images/chambre-lit-bureau-06.webp 1536w" sizes="(max-width: 800px) 100vw, 50vw">
       <div class="about-section__content">
         <p class="eyebrow">ABOUT US</p>
         <h2 id="about-heading">A welcoming place to stay and unwind</h2>
@@ -102,7 +138,7 @@
       <p>Choose your dates and a room. Availability is checked online, and an available room is confirmed immediately.</p>
       <ul class="room-card-grid" data-home-room-cards>
         <li>
-          <img src="../assets/images/restaurant-salade-legumes-02.jpg" alt="Guest room with a double bed" width="1080" height="809" loading="lazy" decoding="async">
+          <img src="../assets/images/restaurant-salade-legumes-02.jpg" alt="Guest room with a double bed" width="1536" height="1024" loading="lazy" decoding="async" srcset="../assets/images/restaurant-salade-legumes-02-480.webp 480w, ../assets/images/restaurant-salade-legumes-02-960.webp 960w, ../assets/images/restaurant-salade-legumes-02.webp 1536w" sizes="(max-width: 640px) 92vw, (max-width: 1000px) 45vw, 30vw">
           <h3>Standard Double Room 201</h3>
           <p>An elegant room with a double bed, refined décor<br>
              and soft lighting for a comfortable stay.</p>
@@ -112,7 +148,7 @@
           <a class="room-cta" href="booking.html?room=room-201" aria-label="Book this room">Book this room</a>
         </li>
         <li>
-          <img src="../assets/images/restaurant-salades-composees-01.jpg" alt="Guest room with a bed and desk" width="809" height="1080" loading="lazy" decoding="async">
+          <img src="../assets/images/restaurant-salades-composees-01.jpg" alt="Guest room with a double bed and striped bedding" width="1536" height="1024" loading="lazy" decoding="async" srcset="../assets/images/restaurant-salades-composees-01-480.webp 480w, ../assets/images/restaurant-salades-composees-01-960.webp 960w, ../assets/images/restaurant-salades-composees-01.webp 1536w" sizes="(max-width: 640px) 92vw, (max-width: 1000px) 45vw, 30vw">
           <h3>Standard Double Room 207</h3>
           <p>A bright room with a double bed, work desk and air<br>
              conditioning, ideal for business or</p>
@@ -122,7 +158,7 @@
           <a class="room-cta" href="booking.html?room=room-207" aria-label="Book this room">Book this room</a>
         </li>
         <li>
-          <img src="../assets/images/chambre-lit-bureau-03.jpg" alt="Guest room with a bed and desk" width="1536" height="1024" loading="lazy" decoding="async">
+          <img src="../assets/images/chambre-lit-bureau-03.jpg" alt="Guest room with a bed and desk" width="1448" height="1086" loading="lazy" decoding="async" srcset="../assets/images/chambre-lit-bureau-03-480.webp 480w, ../assets/images/chambre-lit-bureau-03-960.webp 960w, ../assets/images/chambre-lit-bureau-03.webp 1448w" sizes="(max-width: 640px) 92vw, (max-width: 1000px) 45vw, 30vw">
           <h3>Standard Double Room 211</h3>
           <p>“A spacious room with a double bed, desk area<br> 
             and curtains, for a peaceful rest.</p>
@@ -140,7 +176,7 @@
       <p>Contact us for information about the restaurant or to send a table reservation request.</p>
       <ul>
         <li>
-          <img src="../assets/images/restaurant-frites-accompagnement-01.jpg" alt="Plate of rice served with chicken and sauce" width="809" height="1080" loading="lazy" decoding="async">
+          <img src="../assets/images/restaurant-frites-accompagnement-01.jpg" alt="Fresh salad with cucumber, beetroot, carrots and hard-boiled eggs" width="809" height="1080" loading="lazy" decoding="async">
           <h3>Fresh Raw Vegetable Salad</h3>
           <p>Grated beetroot and carrot, crisp cucumber<br>
              and hard-boiled eggs, served fresh.</p>
@@ -156,7 +192,7 @@
         </li>
 
         <li>
-          <img src="../assets/images/chambre-lit-bureau-05.jpg" alt="Two plates of mixed salads with vegetables and eggs" width="809" height="1080" loading="lazy" decoding="async">
+          <img src="../assets/images/chambre-lit-bureau-05.jpg" alt="Plate of rice served with chicken and sauces" width="809" height="1080" loading="lazy" decoding="async" srcset="../assets/images/chambre-lit-bureau-05-480.webp 480w, ../assets/images/chambre-lit-bureau-05.webp 809w" sizes="(max-width: 640px) 92vw, (max-width: 1000px) 45vw, 30vw">
           <h3>Chicken with Rice</h3>
           <p>Flavorful rice served with a golden chicken<br>
              drumstick and a spicy onion sauce.</p>

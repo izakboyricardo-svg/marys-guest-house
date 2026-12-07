@@ -348,6 +348,35 @@
   });
   const mainImage = page.querySelector("[data-room-main-image]");
   mainImage.src = `${imageBase}${room.image}`;
+  const roomImageWidths = {
+    "chambre-lit-rayures-bleues-01.jpg": 780,
+    "chambre-lit-bureau-01.jpg": 1536,
+    "chambre-lit-bureau-04.jpg": 1536,
+    "restaurant-salade-composee-02.jpg": 1448,
+    "restaurant-salade-legumes-02.jpg": 1536,
+    "restaurant-salade-avocat-01.jpg": 1600,
+    "restaurant-salade-avocat-02.jpg": 1600,
+    "facade-guest-house-01.jpg": 1536,
+    "chambre-lit-raye-02.jpg": 1536,
+    "chambre-lit-fauteuil-01.jpg": 1600,
+    "chambre-lit-fauteuil-02.jpg": 1536,
+    "chambre-lit-bureau-03.jpg": 1448,
+  };
+  const roomImageSrcset = (image) => {
+    const width = roomImageWidths[image];
+    if (!width) return "";
+    const base = image.replace(/\.jpe?g$/i, "");
+    const candidates = [];
+    if (width > 480) candidates.push(`${imageBase}${base}-480.webp 480w`);
+    if (width > 960) candidates.push(`${imageBase}${base}-960.webp 960w`);
+    candidates.push(`${imageBase}${base}.webp ${width}w`);
+    return candidates.join(", ");
+  };
+  const mainSrcset = roomImageSrcset(room.image);
+  if (mainSrcset) {
+    mainImage.srcset = mainSrcset;
+    mainImage.sizes = "(max-width: 640px) 92vw, (max-width: 1000px) 70vw, 900px";
+  }
   mainImage.alt = isFrench ? room.imageAltFr : room.imageAltEn;
   text("[data-room-amenities-title]", labels.amenities);
   text("[data-room-gallery-title]", labels.gallery);
@@ -699,7 +728,16 @@
     : isFrench ? "Photo d’un espace d’hébergement" : "Guest accommodation photo";
   const showPhoto = (index) => {
     activeIndex = (index + photos.length) % photos.length;
-    dialogImage.src = `${imageBase}${photos[activeIndex]}`;
+    const image = photos[activeIndex];
+    dialogImage.src = `${imageBase}${image}`;
+    const dialogSrcset = roomImageSrcset(image);
+    if (dialogSrcset) {
+      dialogImage.srcset = dialogSrcset;
+      dialogImage.sizes = "(max-width: 640px) 92vw, 900px";
+    } else {
+      dialogImage.removeAttribute("srcset");
+      dialogImage.removeAttribute("sizes");
+    }
     dialogImage.alt = photoAlt(photos[activeIndex]);
     dialog.querySelector("[data-lightbox-counter]").textContent = `${activeIndex + 1} / ${photos.length}`;
   };
@@ -710,6 +748,11 @@
     button.setAttribute("aria-label", `${labels.photo} ${index + 1} / ${photos.length}`);
     const photo = document.createElement("img");
     photo.src = `${imageBase}${image}`;
+    const gallerySrcset = roomImageSrcset(image);
+    if (gallerySrcset) {
+      photo.srcset = gallerySrcset;
+      photo.sizes = "(max-width: 640px) 92vw, (max-width: 1000px) 45vw, 30vw";
+    }
     photo.alt = photoAlt(image);
     photo.width = 900;
     photo.height = 600;

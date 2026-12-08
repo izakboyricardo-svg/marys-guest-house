@@ -332,18 +332,27 @@
   const roomImagePath = (image) =>
     `${isFrench ? "" : "../"}assets/images/${image}`;
   const roomImageWidths = {
+    "chambre-lit-bleu-01.jpg": 1536,
+    "chambre-lit-bleu-02.jpg": 809,
     "chambre-lit-rayures-bleues-01.jpg": 780,
     "chambre-lit-bureau-01.jpg": 1536,
+    "chambre-lit-bureau-02.jpg": 1600,
     "chambre-lit-bureau-04.jpg": 1536,
+    "chambre-lit-bureau-05.jpg": 809,
+    "chambre-lit-bureau-06.jpg": 1536,
     "restaurant-salade-composee-02.jpg": 1448,
     "restaurant-salade-legumes-02.jpg": 1536,
     "restaurant-salade-avocat-01.jpg": 1600,
     "restaurant-salade-avocat-02.jpg": 1600,
     "facade-guest-house-01.jpg": 1536,
+    "chambre-lit-fauteuil-03.jpg": 1600,
+    "chambre-lit-raye-01.jpg": 1448,
     "chambre-lit-raye-02.jpg": 1536,
     "chambre-lit-fauteuil-01.jpg": 1600,
     "chambre-lit-fauteuil-02.jpg": 1536,
     "chambre-lit-bureau-03.jpg": 1448,
+    "chambre-lit-tv-02.jpg": 540,
+    "chambre-lit-vert-01.jpg": 1448,
   };
   const roomImageSrcset = (image) => {
     const width = roomImageWidths[image];
@@ -467,7 +476,16 @@
 
           const details = document.createElement("a");
           details.className = "room-details-cta";
-          details.href = `${isFrench ? "chambre.html" : "room.html"}?room=${encodeURIComponent(id)}${hasValidStay ? `&arrivalDate=${encodeURIComponent(arrival)}&departureDate=${encodeURIComponent(departure)}` : ""}`;
+          const roomNumber = id.replace(/^room-/, "");
+          const detailsUrl = new URL(
+            isFrench ? `chambre-${roomNumber}.html` : `room-${roomNumber}.html`,
+            location.href
+          );
+          if (hasValidStay) {
+            detailsUrl.searchParams.set("arrivalDate", arrival);
+            detailsUrl.searchParams.set("departureDate", departure);
+          }
+          details.href = detailsUrl.href;
           details.textContent = isFrench ? "Voir les détails" : "View room details";
           details.setAttribute(
             "aria-label",

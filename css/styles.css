@@ -1508,6 +1508,10 @@ body.admin-shell [data-admin-dashboard] {
   gap: 1.5rem;
 }
 
+.room-detail-layout[hidden] {
+  display: none;
+}
+
 @media (min-width: 48.01rem) {
   .room-detail-layout {
     grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.38fr);

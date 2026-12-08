@@ -6,8 +6,11 @@
   const isFrench = document.documentElement.lang.toLowerCase().startsWith("fr");
   const locale = isFrench ? "fr-FR" : "en-GB";
   const query = new URLSearchParams(location.search);
-  const roomId = query.get("room");
-  const room = config.rooms[roomId];
+  const staticRoomId = page.dataset.roomId;
+  const roomId = staticRoomId || query.get("room");
+  const room = roomId && Object.hasOwn(config.rooms, roomId)
+    ? config.rooms[roomId]
+    : null;
   const labels = isFrench
     ? {
         missing: "Cette chambre n’a pas été trouvée.",
@@ -111,20 +114,39 @@
     const element = page.querySelector(selector);
     if (element) element.textContent = value;
   };
-  const setLinkHref = (selector, value) => {
-    const element = document.querySelector(selector);
-    if (element) element.href = value;
-  };
   const setMetaContent = (selector, value) => {
     const element = document.querySelector(selector);
     if (element) element.content = value;
   };
   const roomsPath = isFrench ? "chambres.html" : "rooms.html";
+  if (!staticRoomId && query.has("room")) {
+    if (room) {
+      const roomNumber = roomId.replace(/^room-/, "");
+      const target = new URL(
+        isFrench ? `/chambre-${roomNumber}.html` : `/en/room-${roomNumber}.html`,
+        location.origin
+      );
+      ["arrivalDate", "departureDate"].forEach((key) => {
+        const value = query.get(key);
+        if (value) target.searchParams.set(key, value);
+      });
+      location.replace(target.href);
+    } else {
+      location.replace(
+        new URL(
+          isFrench ? "/__invalid-room__.html" : "/en/__invalid-room__.html",
+          location.origin
+        ).href
+      );
+    }
+    return;
+  }
   if (!room) {
     const robotsMeta = document.querySelector('meta[name="robots"]');
     if (robotsMeta) robotsMeta.content = "noindex, follow";
     text("[data-room-error]", labels.missing);
-    page.querySelector(".room-detail-layout").hidden = true;
+    const roomLayout = page.querySelector(".room-detail-layout");
+    if (roomLayout) roomLayout.hidden = true;
     const link = page.querySelector("[data-rooms-link]");
     if (link) {
       link.href = roomsPath;
@@ -140,39 +162,13 @@
     : isFrench
       ? room.descriptionFr
       : room.descriptionEn;
-  const title = isFrench
-    ? `${name} à Lomé | Mary’s Guest House`
-    : `${name} in Lomé | Mary’s Guest House`;
-  const canonicalUrl = new URL(
-    isFrench ? "/chambre.html" : "/en/room.html",
-    "https://maryguesthouse.com",
-  );
-  canonicalUrl.searchParams.set("room", roomId);
+  const title = document.title;
+  const canonicalUrl = new URL(location.pathname, "https://maryguesthouse.com");
   const canonicalHref = canonicalUrl.href;
-  const frenchUrl = new URL("/chambre.html", "https://maryguesthouse.com");
-  frenchUrl.searchParams.set("room", roomId);
-  const englishUrl = new URL("/en/room.html", "https://maryguesthouse.com");
-  englishUrl.searchParams.set("room", roomId);
-  const seoDescription = isFrench
-    ? `${name} à Mary’s Guest House, à Lomé. ${roomDescription}`
-    : `${name} at Mary’s Guest House in Lomé. ${roomDescription}`;
-  document.title = title;
   const descriptionMeta = document.querySelector('meta[name="description"]');
-  if (descriptionMeta) descriptionMeta.content = seoDescription;
-  setMetaContent('meta[name="robots"]', "index, follow");
-  setLinkHref('link[rel="canonical"]', canonicalHref);
-  setLinkHref('link[rel="alternate"][hreflang="fr-TG"]', frenchUrl.href);
-  setLinkHref('link[rel="alternate"][hreflang="en-TG"]', englishUrl.href);
-  setLinkHref('link[rel="alternate"][hreflang="x-default"]', frenchUrl.href);
-  const openGraphTitle = document.querySelector('meta[property="og:title"]');
-  if (openGraphTitle) openGraphTitle.content = title;
-  const openGraphDescription = document.querySelector('meta[property="og:description"]');
-  if (openGraphDescription) openGraphDescription.content = seoDescription;
-  setMetaContent('meta[property="og:url"]', canonicalHref);
-  const twitterTitle = document.querySelector('meta[name="twitter:title"]');
-  if (twitterTitle) twitterTitle.content = title;
-  const twitterDescription = document.querySelector('meta[name="twitter:description"]');
-  if (twitterDescription) twitterDescription.content = seoDescription;
+  const seoDescription = descriptionMeta
+    ? descriptionMeta.content
+    : roomDescription;
   const imageBase = isFrench ? "assets/images/" : "../assets/images/";
   const shareImageUrl = new URL(`${imageBase}${room.image}`, canonicalUrl).href;
   const openGraphImage = document.querySelector('meta[property="og:image"]');
@@ -349,18 +345,27 @@
   const mainImage = page.querySelector("[data-room-main-image]");
   mainImage.src = `${imageBase}${room.image}`;
   const roomImageWidths = {
+    "chambre-lit-bleu-01.jpg": 1536,
+    "chambre-lit-bleu-02.jpg": 809,
     "chambre-lit-rayures-bleues-01.jpg": 780,
     "chambre-lit-bureau-01.jpg": 1536,
+    "chambre-lit-bureau-02.jpg": 1600,
     "chambre-lit-bureau-04.jpg": 1536,
+    "chambre-lit-bureau-05.jpg": 809,
+    "chambre-lit-bureau-06.jpg": 1536,
     "restaurant-salade-composee-02.jpg": 1448,
     "restaurant-salade-legumes-02.jpg": 1536,
     "restaurant-salade-avocat-01.jpg": 1600,
     "restaurant-salade-avocat-02.jpg": 1600,
     "facade-guest-house-01.jpg": 1536,
+    "chambre-lit-fauteuil-03.jpg": 1600,
+    "chambre-lit-raye-01.jpg": 1448,
     "chambre-lit-raye-02.jpg": 1536,
     "chambre-lit-fauteuil-01.jpg": 1600,
     "chambre-lit-fauteuil-02.jpg": 1536,
     "chambre-lit-bureau-03.jpg": 1448,
+    "chambre-lit-tv-02.jpg": 540,
+    "chambre-lit-vert-01.jpg": 1448,
   };
   const roomImageSrcset = (image) => {
     const width = roomImageWidths[image];
@@ -605,7 +610,7 @@
     const languageLink = document.querySelector("header > a[lang]");
     if (languageLink) {
       const target = new URL(languageLink.href);
-      target.searchParams.set("room", roomId);
+      target.searchParams.delete("room");
       if (arrival.value) target.searchParams.set("arrivalDate", arrival.value);
       else target.searchParams.delete("arrivalDate");
       if (departure.value) target.searchParams.set("departureDate", departure.value);
@@ -723,9 +728,121 @@
   )];
   let activeIndex = 0;
   let pointerStartX = null;
-  const photoAlt = (image) => image === room.image
-    ? isFrench ? room.imageAltFr : room.imageAltEn
-    : isFrench ? "Photo d’un espace d’hébergement" : "Guest accommodation photo";
+  const roomPhotoAlt = {
+    "chambre-deux-lits-simples-01.jpg": {
+      fr: "Chambre avec un lit et une literie rose",
+      en: "Guest room with a bed and pink bedding",
+    },
+    "chambre-espace-bureau-01.jpg": {
+      fr: "Assiette de salade avec des légumes et un œuf",
+      en: "Plate of salad with vegetables and an egg",
+    },
+    "chambre-lit-blanc-detail-01.jpg": {
+      fr: "Assiette de frites avec des accompagnements et des sauces",
+      en: "Plate of fries with sides and sauces",
+    },
+    "chambre-lit-bleu-01.jpg": {
+      fr: "Chambre avec un lit et une literie bleu-gris à motifs",
+      en: "Guest room with a bed and patterned blue-gray bedding",
+    },
+    "chambre-lit-bleu-02.jpg": {
+      fr: "Salade de légumes verts et de carottes avec du concombre",
+      en: "Salad of green vegetables and carrots with cucumber",
+    },
+    "chambre-lit-bureau-01.jpg": {
+      fr: "Chambre avec un lit et un bureau",
+      en: "Guest room with a bed and a desk",
+    },
+    "chambre-lit-bureau-02.jpg": {
+      fr: "Chambre avec un lit à literie claire",
+      en: "Guest room with a bed dressed in light-colored bedding",
+    },
+    "chambre-lit-bureau-03.jpg": {
+      fr: "Chambre avec un lit à literie rayée bleue et un bureau",
+      en: "Guest room with a blue-striped bed and a desk",
+    },
+    "chambre-lit-bureau-04.jpg": {
+      fr: "Chambre avec un grand lit à literie claire",
+      en: "Guest room with a large bed dressed in light bedding",
+    },
+    "chambre-lit-bureau-05.jpg": {
+      fr: "Assiette de riz avec de la viande et une sauce",
+      en: "Rice served with meat and sauce",
+    },
+    "chambre-lit-bureau-06.jpg": {
+      fr: "Entrée de l’établissement avec son enseigne",
+      en: "Guest house entrance with its sign",
+    },
+    "chambre-lit-detail-01.jpg": {
+      fr: "Chambre avec un lit, un fauteuil et un bureau",
+      en: "Guest room with a bed, armchair and desk",
+    },
+    "chambre-lit-double-01.jpg": {
+      fr: "Deux assiettes de salade présentées côte à côte",
+      en: "Two plates of salad shown side by side",
+    },
+    "chambre-lit-fauteuil-01.jpg": {
+      fr: "Chambre avec un lit et un fauteuil en osier",
+      en: "Guest room with a bed and a wicker chair",
+    },
+    "chambre-lit-fauteuil-02.jpg": {
+      fr: "Chambre avec un lit, un bureau et des fauteuils",
+      en: "Guest room with a bed, desk and chairs",
+    },
+    "chambre-lit-fauteuil-03.jpg": {
+      fr: "Chambre avec un lit à literie rayée bleue et un espace bureau",
+      en: "Guest room with a blue-striped bed and desk area",
+    },
+    "chambre-lit-raye-01.jpg": {
+      fr: "Chambre avec un lit et une literie à motifs",
+      en: "Guest room with a bed and patterned bedding",
+    },
+    "chambre-lit-raye-02.jpg": {
+      fr: "Chambre avec un lit à literie rayée",
+      en: "Guest room with a bed and striped bedding",
+    },
+    "chambre-lit-rayures-bleues-01.jpg": {
+      fr: "Lit avec une literie rayée bleue",
+      en: "Bed with blue-striped bedding",
+    },
+    "chambre-lit-rose-01.jpg": {
+      fr: "Assiette de riz avec de la viande et des sauces",
+      en: "Rice served with meat and sauces",
+    },
+    "chambre-lit-rose-02.jpg": {
+      fr: "Chambre avec deux lits simples à literie rayée bleue",
+      en: "Guest room with two single beds and blue-striped bedding",
+    },
+    "chambre-lit-tv-01.jpg": {
+      fr: "Couloir intérieur de l’établissement",
+      en: "Interior corridor of the guest house",
+    },
+    "chambre-lit-tv-02.jpg": {
+      fr: "Salade de légumes dans un bol orange",
+      en: "Vegetable salad in an orange bowl",
+    },
+    "chambre-lit-vert-01.jpg": {
+      fr: "Chambre avec un lit et une literie bleu foncé à motifs",
+      en: "Guest room with a bed and dark blue patterned bedding",
+    },
+    "couloir-interieur-01.jpg": {
+      fr: "Chambre avec un lit et une télévision",
+      en: "Guest room with a bed and a television",
+    },
+    "facade-guest-house-01.jpg": {
+      fr: "Chambre avec un lit double, des fauteuils et un bureau",
+      en: "Guest room with a double bed, armchairs and a desk",
+    },
+  };
+  const photoAlt = (image) => {
+    if (image === room.image) {
+      return isFrench ? room.imageAltFr : room.imageAltEn;
+    }
+    const alt = roomPhotoAlt[image];
+    return alt
+      ? isFrench ? alt.fr : alt.en
+      : isFrench ? "Photo d’un espace d’hébergement" : "Guest accommodation photo";
+  };
   const showPhoto = (index) => {
     activeIndex = (index + photos.length) % photos.length;
     const image = photos[activeIndex];

@@ -2539,6 +2539,162 @@ main > section.about-section {
   background: #0b2d5b;
 }
 
+/* French admin sign-in palette; dashboard and other pages keep their existing styles. */
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) {
+  background:
+    radial-gradient(ellipse at 12% 12%, rgb(198 161 91 / 14%), transparent 38%),
+    radial-gradient(ellipse at 88% 82%, rgb(198 161 91 / 10%), transparent 34%),
+    linear-gradient(140deg, #102a43, #102a43 58%, #183b57);
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) > main.admin-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) .admin-intro {
+  display: block;
+  position: static;
+  inset: auto;
+  width: min(100%, 34rem);
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) > header.admin-header {
+  border-bottom-color: rgb(198 161 91 / 38%);
+  background: rgb(16 42 67 / 92%);
+  box-shadow: 0 8px 28px rgb(3 18 32 / 22%);
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) > header.admin-header > a:first-child,
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) > header.admin-header nav a {
+  color: #f8f5ef;
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) > header.admin-header > a:not(:first-child) {
+  border-color: rgb(248 245 239 / 48%);
+  color: #f8f5ef;
+  background: rgb(248 245 239 / 7%);
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) > header.admin-header > a:not(:first-child):hover {
+  border-color: #c6a15b;
+  color: #f8f5ef;
+  background: rgb(198 161 91 / 18%);
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) .admin-intro .eyebrow {
+  color: #c6a15b;
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) .admin-intro h1 {
+  color: #f8f5ef;
+  text-shadow: 0 2px 18px rgb(3 18 32 / 28%);
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) .admin-intro > p:last-child {
+  color: rgb(248 245 239 / 88%);
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) .admin-login-preview {
+  border: 1px solid rgb(198 161 91 / 65%);
+  border-top: 4px solid #c6a15b;
+  border-radius: 1.25rem;
+  color: #102a43;
+  background: #f8f5ef;
+  box-shadow: 0 24px 70px rgb(3 18 32 / 38%), 0 0 34px rgb(198 161 91 / 10%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) .admin-login-preview::before {
+  background: rgb(198 161 91 / 15%);
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) .admin-login-preview h2 {
+  color: #102a43;
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) .admin-login-description {
+  color: #334e68;
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) .admin-login-preview form > label {
+  color: #102a43;
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) .admin-login-preview input {
+  border-color: #9aa8b4;
+  color: #102a43;
+  background: #fffefa;
+  box-shadow: inset 0 1px 2px rgb(16 42 67 / 6%);
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) .admin-login-preview input:focus-visible {
+  border-color: #102a43;
+  outline: 2px solid #102a43;
+  outline-offset: 2px;
+  background: #fffefa;
+  box-shadow: 0 0 0 5px rgb(198 161 91 / 34%);
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) .admin-login-preview .admin-password-toggle {
+  color: #102a43;
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) .admin-password-toggle:hover {
+  border-color: rgb(16 42 67 / 24%);
+  color: #102a43;
+  background: rgb(198 161 91 / 20%);
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) .admin-login-preview form > button[type="submit"] {
+  border-color: #c6a15b;
+  color: #102a43;
+  background: #c6a15b;
+  box-shadow: 0 7px 18px rgb(16 42 67 / 14%);
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) .admin-login-preview form > button[type="submit"]:hover:not(:disabled) {
+  border-color: #b28c48;
+  color: #102a43;
+  background: #d3b574;
+  box-shadow: 0 10px 24px rgb(16 42 67 / 20%);
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) .admin-login-preview .admin-status {
+  color: #102a43;
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) .admin-login-preview .admin-status[data-state="error"] {
+  color: #8b2525;
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) .admin-login-preview .admin-status[data-state="success"] {
+  color: #24543b;
+}
+
+html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) > footer {
+  border-top-color: rgb(198 161 91 / 32%);
+  color: #f8f5ef;
+  background: rgb(16 42 67 / 88%);
+}
+
+@media (max-width: 35rem) {
+  html[lang="fr"] body.admin-shell:has(.admin-login-preview:not([hidden])) > main.admin-page {
+    padding-block: 1.5rem 2rem;
+  }
+}
+
 .testimonial-admin-list {
   display: grid;
   gap: 0.85rem;

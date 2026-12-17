@@ -21,6 +21,42 @@
   <url><loc>https://maryguesthouse.com/en/conference-room.html</loc></url>
   <url><loc>https://maryguesthouse.com/en/gallery.html</loc></url>
   <url>
+    <loc>https://maryguesthouse.com/blog/</loc>
+    <xhtml:link rel="alternate" hreflang="fr-TG" href="https://maryguesthouse.com/blog/" />
+    <xhtml:link rel="alternate" hreflang="en-TG" href="https://maryguesthouse.com/en/blog/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://maryguesthouse.com/blog/" />
+  </url>
+  <url>
+    <loc>https://maryguesthouse.com/en/blog/</loc>
+    <xhtml:link rel="alternate" hreflang="fr-TG" href="https://maryguesthouse.com/blog/" />
+    <xhtml:link rel="alternate" hreflang="en-TG" href="https://maryguesthouse.com/en/blog/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://maryguesthouse.com/blog/" />
+  </url>
+  <url>
+    <loc>https://maryguesthouse.com/blog/ou-dormir-a-lome.html</loc>
+    <xhtml:link rel="alternate" hreflang="fr-TG" href="https://maryguesthouse.com/blog/ou-dormir-a-lome.html" />
+    <xhtml:link rel="alternate" hreflang="en-TG" href="https://maryguesthouse.com/en/blog/where-to-stay-in-lome.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://maryguesthouse.com/blog/ou-dormir-a-lome.html" />
+  </url>
+  <url>
+    <loc>https://maryguesthouse.com/en/blog/where-to-stay-in-lome.html</loc>
+    <xhtml:link rel="alternate" hreflang="fr-TG" href="https://maryguesthouse.com/blog/ou-dormir-a-lome.html" />
+    <xhtml:link rel="alternate" hreflang="en-TG" href="https://maryguesthouse.com/en/blog/where-to-stay-in-lome.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://maryguesthouse.com/blog/ou-dormir-a-lome.html" />
+  </url>
+  <url>
+    <loc>https://maryguesthouse.com/blog/preparer-voyage-togo-france-quebec.html</loc>
+    <xhtml:link rel="alternate" hreflang="fr-TG" href="https://maryguesthouse.com/blog/preparer-voyage-togo-france-quebec.html" />
+    <xhtml:link rel="alternate" hreflang="en-TG" href="https://maryguesthouse.com/en/blog/planning-trip-to-togo-france-quebec.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://maryguesthouse.com/blog/preparer-voyage-togo-france-quebec.html" />
+  </url>
+  <url>
+    <loc>https://maryguesthouse.com/en/blog/planning-trip-to-togo-france-quebec.html</loc>
+    <xhtml:link rel="alternate" hreflang="fr-TG" href="https://maryguesthouse.com/blog/preparer-voyage-togo-france-quebec.html" />
+    <xhtml:link rel="alternate" hreflang="en-TG" href="https://maryguesthouse.com/en/blog/planning-trip-to-togo-france-quebec.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://maryguesthouse.com/blog/preparer-voyage-togo-france-quebec.html" />
+  </url>
+  <url>
     <loc>https://maryguesthouse.com/chambre-201.html</loc>
     <xhtml:link rel="alternate" hreflang="fr" href="https://maryguesthouse.com/chambre-201.html" />
     <xhtml:link rel="alternate" hreflang="en" href="https://maryguesthouse.com/en/room-201.html" />
